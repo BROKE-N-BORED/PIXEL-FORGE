@@ -6,7 +6,7 @@ One of the MainWindow mixins (task 58).
 from PySide6.QtCore import QEventLoop, QSize, Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QFileDialog, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QStackedWidget, QVBoxLayout, QWidget)
-from .gui_shared import (SaveToLibraryDialog, _CardLift, _LibraryDeleteCommand, gui_module, thumb_pixmap)
+from .gui_shared import (SaveToLibraryDialog, _LibraryDeleteCommand, gui_module, thumb_pixmap)
 from .library import SOURCE_LABELS, unreadable_reason
 from .palettes import PALETTE_LABELS
 from pathlib import Path
@@ -112,7 +112,7 @@ class LibraryTabMixin:
 
         self.library_list = QListWidget()
         self.library_list.setToolTip(
-            "Sprites in the library — click one to preview it")
+            "Sprites in the library - click one to preview it")
         self.library_list.setIconSize(QSize(64, 64))
         self.library_list.setFlow(QListWidget.Flow.LeftToRight)
         self.library_list.setWrapping(True)
@@ -121,10 +121,6 @@ class LibraryTabMixin:
         self.library_list.setMovement(QListWidget.Movement.Static)
         self.library_list.itemClicked.connect(
             self._on_library_item_clicked)
-        # Card hover lift (task 94): the grid's entries are
-        # cards; the hovered one rises 4 px. Painting only:
-        # clicks land exactly as before.
-        self.library_lift = _CardLift(self.library_list)
         # The grid area is a stack: the list, or — when the
         # library is empty — a centered "No sprites yet" label,
         # so the tab is never a void (review B1).
@@ -154,6 +150,8 @@ class LibraryTabMixin:
             Qt.AlignmentFlag.AlignCenter)
         self.library_preview_label.setWordWrap(True)
         preview_scroll = QScrollArea()
+        # A work surface: the grid lives here (unslop pass).
+        preview_scroll.setObjectName("canvas")
         preview_scroll.setWidgetResizable(True)
         preview_scroll.setWidget(self.library_preview_label)
         right_layout.addWidget(preview_scroll, 1)
@@ -284,7 +282,7 @@ class LibraryTabMixin:
             # The count label below keeps the note permanently.
             self._library_skip_warned = True
             self.statusBar().showMessage(
-                "Library: skipped %s — left in library.json, "
+                "Library: skipped %s - left in library.json, "
                 "not deleted"
                 % ("1 malformed entry" if len(skipped) == 1 else
                    "%d malformed entries" % len(skipped)))
@@ -311,9 +309,9 @@ class LibraryTabMixin:
                 tooltip = ", ".join(entry.get("tags", [])) \
                     or entry["name"]
                 if entry["kind"] == "sheet":
-                    label += " — Sheet"
+                    label += " - Sheet"
                 if entry["id"] in missing_ids:
-                    label += " — Missing"
+                    label += " - Missing"
                 else:
                     # Task 68: a file that is there but cannot
                     # be read used to show as a bare gray square.
@@ -334,7 +332,7 @@ class LibraryTabMixin:
             self.library_list.blockSignals(False)
         total = len(self.library.entries())
         if skipped:
-            note = (" — %s skipped, left in library.json"
+            note = (" - %s skipped, left in library.json"
                     % ("1 malformed entry" if len(skipped) == 1
                        else "%d malformed entries" % len(skipped)))
         else:
@@ -349,7 +347,7 @@ class LibraryTabMixin:
                     "No usable sprites in the library%s" % note)
             else:
                 self.library_count_label.setText(
-                    "Library is empty — save a sprite from the "
+                    "Library is empty - save a sprite from the "
                     "Image, Video, Prompt, or Code tab.")
         else:
             self.library_count_label.setText(
@@ -779,7 +777,7 @@ class LibraryTabMixin:
         answer = QMessageBox.question(
             self, "Repair the library",
             "Remove %s from the library? The files are already "
-            "gone — only the index entries are removed.\n\n%s"
+            "gone - only the index entries are removed.\n\n%s"
             % (plural(len(orphans), "stale entry"), names),
             QMessageBox.StandardButton.Yes
             | QMessageBox.StandardButton.No,
@@ -895,7 +893,7 @@ class LibraryTabMixin:
                          % plural(len(report["missing"]),
                                   "sprite"))
         self.statusBar().showMessage(
-            "Imported from %s — %s"
+            "Imported from %s - %s"
             % (Path(src).name, ", ".join(parts)))
 
 
@@ -973,9 +971,14 @@ class LibraryTabMixin:
         stem = ""
         if self.source_path:
             stem = Path(self.source_path).stem
-        self._save_to_library_via_dialog(
+        entry = self._save_to_library_via_dialog(
             ("%s pixel" % stem).strip() or "Untitled sprite",
             self.save_image_result_to_library)
+        # First run (task 95): the sprite really landed in
+        # the library, so step 3 is earned. A cancelled or
+        # failed save returns None and earns nothing.
+        if entry is not None:
+            self._tick_first_run_step(2)
 
 
     def _on_save_prompt_keeper_to_library(self):

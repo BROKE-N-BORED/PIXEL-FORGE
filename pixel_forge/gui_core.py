@@ -14,7 +14,7 @@ from .gui_code import CodeTabMixin
 from .gui_image import ImageTabMixin
 from .gui_library import LibraryTabMixin
 from .gui_prompt import PromptTabMixin
-from .gui_shared import (AUTOSAVE_DEBOUNCE_MS, EDITOR_TOOLS, HowToUseDialog, PaletteEditorDialog, SIZE_PRESETS, TEXTURE_DEBOUNCE_MS, THEMES, UpdateCheckWorker, UpdateDownloadWorker, VIDEO_DEBOUNCE_MS, _ControlChangeCommand, _Motion, _PresetDeleteCommand, clamp_geometry, gui_module)
+from .gui_shared import (AUTOSAVE_DEBOUNCE_MS, EDITOR_TOOLS, HowToUseDialog, PaletteEditorDialog, SIZE_PRESETS, TEXTURE_DEBOUNCE_MS, THEMES, UpdateCheckWorker, UpdateDownloadWorker, VIDEO_DEBOUNCE_MS, _ControlChangeCommand, _Motion, _PixelTabBar, _PresetDeleteCommand, clamp_geometry, gui_module)
 from .gui_tileset import TilesetTabMixin
 from .gui_video import VideoTabMixin
 from .imagegen import load_batch
@@ -207,6 +207,17 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
         self._editor_color = None
         self._editor_drag = None
         self._editor_swatch_by_color = {}
+        # First run (task 95): the setup checklist's state —
+        # whether it is finished (or dismissed) and which of
+        # its three steps are honestly ticked. The defaults
+        # read as finished; _build_image_tab replaces them
+        # with the saved state before anything can act on
+        # them. A window without settings keeps the defaults:
+        # no panel, no tool in hand, the long-standing
+        # behavior.
+        self._first_run_done = True
+        self._first_run_steps = [True, True, True]
+        self._first_run_in_load = False
         # Layer stack (task 35): bottom first, index 0 is the
         # base. result_image is the cached composite — every
         # consumer (preview, export, library save, canvas,
@@ -362,6 +373,10 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
         self.tileset_columns = None
 
         self.tabs = QTabWidget()
+        # The stepped pixel notch (unslop pass): the selected
+        # tab wears the stair. Painting only — tabs switch
+        # exactly as before.
+        self.tabs.setTabBar(_PixelTabBar())
         self.tabs.addTab(self._build_image_tab(), "Image")
         self.tabs.addTab(self._build_video_tab(), "Video")
         self.tabs.addTab(self._build_prompt_tab(), "Prompt")
@@ -372,7 +387,7 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
         self.setCentralWidget(self.tabs)
         self._build_menu_bar()
         self.setStatusBar(QStatusBar())
-        self.statusBar().showMessage("Ready — import an image to begin.")
+        self.statusBar().showMessage("Ready. Import an image to begin.")
         # Activity indicator (task 90): a square accent dot, a
         # short plain-words text, and a Cancel button, pinned to
         # the right of the status bar. Hidden until an operation
@@ -427,9 +442,10 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
         # first control change has a "before" to record against.
         self._sync_tab_settings()
         self._refresh_undo_actions()
-        # Micro-interactions (task 94): one motion controller
-        # per window: button press dips, finish pulses, the
-        # strip settle. It filters the whole application's
+        # Micro-interactions (task 94, cut back by the
+        # unslop pass): one motion controller per window:
+        # button press dips and the strip settle. It filters
+        # the whole application's
         # events, so it is installed last, once every widget
         # exists. It never eats an event: it only watches
         # presses and releases and animates what they look
@@ -1134,7 +1150,7 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
         it can never drift from the shipped version."""
         return ("Pixel Forge %s\n\n"
                 "Turn images, videos, prompts, and source code "
-                "into reusable pixel art and sprites — all on "
+                "into reusable pixel art and sprites - all on "
                 "your own machine, no account, no cloud."
                 % __version__)
 
@@ -1152,12 +1168,12 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
             "What the Code tab detects\n"
             "\n"
             "Source code (.py, .js, .ts, .json, .cs, .gd, .lua) "
-            "is read statically — it is never run, imported, or "
+            "is read statically - it is never run, imported, or "
             "executed. Only literal values in the code are "
             "rendered. Items appear in the order they occur in "
             "the file.\n"
             "\n"
-            "Pixel maps — a variable holding rows of pixels:\n"
+            "Pixel maps - a variable holding rows of pixels:\n"
             "- int rows: numbers, where 0 is transparent and the "
             "rest are palette colors (a palette from the same "
             "file when one covers the values, otherwise the "
@@ -1170,7 +1186,7 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
             "the same file mapping each character to a color "
             "(\".\" and space are always transparent)\n"
             "\n"
-            "Palettes — a flat list of colors, or a dict mapping "
+            "Palettes - a flat list of colors, or a dict mapping "
             "names, numbers, or characters to colors. Rendered "
             "as a strip, one block per color. Colors can be hex "
             "strings, RGB tuples, named colors, or 0xAARRGGBB "
@@ -1198,7 +1214,7 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
             "found but not rendered: it is a frame region, not "
             "pixels.\n"
             "\n"
-            "Game assets — a 64x64 or 64x32 PNG is treated as a "
+            "Game assets - a 64x64 or 64x32 PNG is treated as a "
             "Minecraft skin and split into its parts (head, "
             "body, arms, legs, and overlays; the 64x32 classic "
             "layout mirrors the left limbs). Any other image "
@@ -1207,8 +1223,8 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
             "Limits:\n"
             "- maps are capped at 512 x 512; rows must all be "
             "the same length\n"
-            "- anything computed — function calls, loops, "
-            "arithmetic — is reported as found but not "
+            "- anything computed - function calls, loops, "
+            "arithmetic - is reported as found but not "
             "rendered, never faked\n"
             "- anything drawn by a game engine cannot be detected\n"
             "- skins are detected by size only: a non-skin "
@@ -1282,7 +1298,7 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
         label.setWordWrap(True)
         # A word-wrapped label's size hint is its unwrapped
         # text width — left alone, the longest line stretches
-        # the whole column past the 268 px scroll area and the
+        # the whole column past the 280 px scroll area and the
         # right edge of every widget clips (the seed line's
         # tail vanished this way). Ignored horizontally, the
         # label takes the column's width and wraps to it; its
@@ -1303,18 +1319,21 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
         the Export buttons out of reach. Inside a scroll area the
         window can shrink to ~700 px or less and every control
         stays reachable by scrolling. The scroll area is fixed at
-        268 px wide — 250 px of controls plus room for the
-        vertical scrollbar and the frame — so the column keeps
-        its v0.6 width; the inner widget stretches to the
-        viewport width, so it renders a few px wider than v0.6
+        280 px wide — 264 px of controls plus room for the
+        vertical scrollbar and the frame. It was 268 px until
+        the unslop pass: the roomier button padding (8 px by
+        16 px) made the widest rows need 261 px, and the column
+        must never sit wider than its viewport or the right
+        edge of every control clips. The inner widget stretches
+        to the viewport width, so it renders a few px wider
         when no scrollbar is showing. Horizontal scrolling is
         off: the column never scrolls sideways.
         """
-        # Task 88 (v0.81): the column carries the pixel grid
-        # (QWidget#column in the theme stylesheets). The grid
-        # lives on the content widget, not the scroll area —
-        # the content widget covers the viewport entirely, so
-        # a grid on the viewport would be hidden behind it.
+        # The "column" name is the stylesheets' hook for the
+        # rail's plain warm ground (QWidget#column). The pixel
+        # grid lived here until the unslop pass scoped it to
+        # the work surfaces alone (QScrollArea#canvas and the
+        # thumbnail lists).
         controls.setObjectName("column")
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -1323,7 +1342,7 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
         scroll.setVerticalScrollBarPolicy(
             Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setWidget(controls)
-        scroll.setFixedWidth(268)
+        scroll.setFixedWidth(280)
         return scroll
 
 
@@ -1442,7 +1461,7 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
         self._refresh_recent_menu()
         if self._session_corrupt:
             self.statusBar().showMessage(
-                "The session file is unreadable — starting with an "
+                "The session file is unreadable - starting with an "
                 "empty session (the file was left alone)")
 
 
@@ -1503,7 +1522,7 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
         recent = self._session["recent"] if self._session else []
         menu.setEnabled(bool(recent))
         for entry in recent:
-            text = "%s — %s" % (Path(entry["path"]).name.replace(
+            text = "%s - %s" % (Path(entry["path"]).name.replace(
                 "&", "&&"), entry["kind"])
             action = QAction(text, self)
             action.setData((entry["path"], entry["kind"]))
@@ -1578,7 +1597,7 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
             skipped.extend(Path(p).name for p in last_code)
         if skipped:
             self.statusBar().showMessage(
-                "Could not restore %s — no longer there"
+                "Could not restore %s - no longer there"
                 % ", ".join(skipped))
 
 
@@ -2205,7 +2224,7 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
                 if index >= 0:
                     controls["palette"].setCurrentIndex(index)
                 self.statusBar().showMessage(
-                    "Preset palette %r is gone — using From image"
+                    "Preset palette %r is gone - using From image"
                     % settings["palette"])
             controls["colors"].setValue(settings["max_colors"])
             controls["dither"].setChecked(settings["dither"])
@@ -2819,7 +2838,7 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
                 if index >= 0:
                     combo.setCurrentIndex(index)
                 self.statusBar().showMessage(
-                    "Palette %r is gone — using From image" % current)
+                    "Palette %r is gone - using From image" % current)
         # Task 91: the palettes themselves changed — a palette
         # edited under the same name would serve a stale hover
         # variant, so the caches go and the new set is queued.
@@ -3121,7 +3140,7 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
             "Prompt": "Describe a sprite and press Generate.",
             "Code": ("Import code or a game asset to see the sprites "
                      "it defines."),
-            "Library": "Your saved sprites — click one to preview it.",
+            "Library": "Your saved sprites - click one to preview it.",
             "Tileset": ("Build a Wang or blob tileset from base "
                         "tiles, then export it for Tiled or Godot."),
         }
@@ -3203,6 +3222,10 @@ class MainWindow(ImageTabMixin, VideoTabMixin,
         app = QApplication.instance()
         if app is not None:
             app.setStyleSheet(THEMES[self._theme])
+        # The notch painters (unslop pass) cannot read a
+        # stylesheet color back, so the theme name is tracked
+        # alongside: the stair uses the theme's accent.
+        gui_module.set_theme_name(self._theme)
 
 
     def _on_toggle_theme(self, checked):

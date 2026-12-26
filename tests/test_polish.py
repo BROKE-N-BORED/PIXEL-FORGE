@@ -588,12 +588,18 @@ class GridTileTests(unittest.TestCase):
                                        contrast_ratio(color, line)))
 
     def test_grid_rules_present_in_both_themes(self):
-        # The grid lives in three rules per theme (lists,
-        # scroll viewports, tab columns) plus the transparent
-        # section rules that let the column grid show through
-        # the Video tab's sections. The selector-set test pins
-        # the two sheets equal, but a rule in neither sheet
-        # would pass it — pin that the rules exist at all.
+        # Unslop pass (2026-12-25): the grid is a work-surface
+        # texture, not wallpaper. It lives on the canvas scroll
+        # areas (QScrollArea#canvas: the preview and editor
+        # panes) and on the thumbnail lists (QListWidget: the
+        # library grid, the frame strip, the candidate strip).
+        # The tab columns (QWidget#column) and plain scroll
+        # areas carry NO grid — that is the deliberate change
+        # this test now pins. The transparent section rules
+        # stay, so the Video tab's sections still show their
+        # column through. The selector-set test pins the two
+        # sheets equal, but a rule in neither sheet would pass
+        # it — pin that the rules exist at all.
         for name in self.TILES:
             sheet = _stylesheet(name)
             selectors = _selectors(sheet)
@@ -601,7 +607,7 @@ class GridTileTests(unittest.TestCase):
                              "QWidget#sectionBody"):
                 self.assertIn(selector, selectors,
                               "%s has no %s rule" % (name, selector))
-            for selector in ("QScrollArea", "QListWidget"):
+            for selector in ("QScrollArea#canvas", "QListWidget"):
                 rule = re.search(
                     r'%s \{[^}]*\}' % re.escape(selector), sheet)
                 self.assertIsNotNone(
@@ -610,6 +616,18 @@ class GridTileTests(unittest.TestCase):
                               rule.group(0),
                               "%s %s carries no grid"
                               % (name, selector))
+            column = re.search(r'QWidget#column \{[^}]*\}', sheet)
+            self.assertIsNotNone(column)
+            self.assertNotIn("background-image:", column.group(0),
+                             "%s column carries the grid again"
+                             % name)
+            plain_scroll = re.search(
+                r'QScrollArea \{[^}]*\}', sheet)
+            self.assertIsNotNone(plain_scroll)
+            self.assertNotIn("background-image:",
+                             plain_scroll.group(0),
+                             "%s plain scroll area carries the "
+                             "grid again" % name)
 
     def test_grid_tile_urls_are_placeholders_in_source(self):
         # Qt resolves stylesheet url() paths against the

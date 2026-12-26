@@ -396,7 +396,7 @@ class BgRemoveGuiTests(unittest.TestCase):
             self._wait_bgremove()
         self.assertIs(self.win.source_image, original)
         self.assertEqual(self.win.statusBar().currentMessage(),
-                         "Cancelled — the image is unchanged")
+                         "Cancelled - the image is unchanged")
         self.assertTrue(self.win.bgremove_btn.isEnabled())
 
     def test_stale_result_is_ignored(self):
@@ -3116,7 +3116,7 @@ class LibraryGuiTests(unittest.TestCase):
         self.win._refresh_library()
         self.assertEqual(self.win.library_list.count(), 1)
         item = self.win.library_list.item(0)
-        self.assertEqual(item.text(), "Knight — Missing")
+        self.assertEqual(item.text(), "Knight - Missing")
         self._select(0)
         self.assertEqual(self.win.library_preview_label.text(),
                          "File missing: knight.png")
@@ -4214,9 +4214,9 @@ class CodeTabTests(unittest.TestCase):
         self.assertEqual(self.win.code_list.count(), 2)
         texts = [self.win.code_list.item(i).text()
                  for i in range(self.win.code_list.count())]
-        self.assertTrue(any(t.startswith("HERO — map, 2 x 2")
+        self.assertTrue(any(t.startswith("HERO - map, 2 x 2")
                             for t in texts))
-        self.assertTrue(any(t.startswith("PALETTE — palette")
+        self.assertTrue(any(t.startswith("PALETTE - palette")
                             for t in texts))
         self.assertIn("DRAW", self.win.code_skipped_label.text())
         self.assertIn("draw-call",
@@ -4256,9 +4256,9 @@ class CodeTabTests(unittest.TestCase):
         self.assertEqual(self.win.code_list.count(), 2)
         texts = [self.win.code_list.item(i).text()
                  for i in range(self.win.code_list.count())]
-        self.assertTrue(any(t.startswith("HERO — map, 2 x 2")
+        self.assertTrue(any(t.startswith("HERO - map, 2 x 2")
                             for t in texts))
-        self.assertTrue(any(t.startswith("GEM — map, 2 x 2")
+        self.assertTrue(any(t.startswith("GEM - map, 2 x 2")
                             for t in texts))
         label = self.win.code_skipped_label.text()
         self.assertIn("broken.py", label)
@@ -4286,9 +4286,9 @@ class CodeTabTests(unittest.TestCase):
         self.assertEqual(self.win.code_list.count(), 13)
         texts = [self.win.code_list.item(i).text()
                  for i in range(self.win.code_list.count())]
-        self.assertTrue(any(t.startswith("head — part, 8 x 8")
+        self.assertTrue(any(t.startswith("head - part, 8 x 8")
                             for t in texts))
-        self.assertTrue(any(t.startswith("figure — figure, 16 x 32")
+        self.assertTrue(any(t.startswith("figure - figure, 16 x 32")
                             for t in texts))
         self.assertTrue(self.win.code_export_parts_btn.isEnabled())
         self.assertIn("Minecraft skin (64x64)",
@@ -4299,7 +4299,7 @@ class CodeTabTests(unittest.TestCase):
         self.assertTrue(self._wait_for_texture())
         self.assertEqual(self.win.code_list.count(), 1)
         self.assertTrue(self.win.code_list.item(0).text()
-                        .startswith("grass — texture, 16 x 16"))
+                        .startswith("grass - texture, 16 x 16"))
         self.assertIn("not a Minecraft skin",
                       self.win.code_info_label.text())
         self.assertFalse(self.win.code_export_parts_btn.isEnabled())
@@ -4312,7 +4312,7 @@ class CodeTabTests(unittest.TestCase):
         self.assertTrue(self._wait_for_texture())
         self.assertEqual(self.win.code_list.count(), 1)
         self.assertTrue(self.win.code_list.item(0).text()
-                        .startswith("photo — texture, 512 x 512"))
+                        .startswith("photo - texture, 512 x 512"))
         self.assertEqual((self.win.code_image.width(),
                           self.win.code_image.height()), (512, 512))
         self.assertIn("downscaled from 1024 x 1024 to 512 x 512",
@@ -4509,9 +4509,9 @@ class CodeInputExpansionTests(unittest.TestCase):
     def test_json_input_lands_in_the_list(self):
         self.assertTrue(self.win.load_code(self.aseprite))
         texts = self._texts()
-        self.assertTrue(any(t.startswith("hero 0 — frame, 32 x 32")
+        self.assertTrue(any(t.startswith("hero 0 - frame, 32 x 32")
                             for t in texts))
-        self.assertTrue(any(t.startswith("hero 1 — frame, 32 x 32")
+        self.assertTrue(any(t.startswith("hero 1 - frame, 32 x 32")
                             for t in texts))
         # Selecting a frame previews the crop.
         item = self.win.code_list.item(0)
@@ -4524,9 +4524,9 @@ class CodeInputExpansionTests(unittest.TestCase):
     def test_csharp_items_show(self):
         self.assertTrue(self.win.load_code(self.csharp))
         texts = self._texts()
-        self.assertTrue(any(t.startswith("tint — color")
+        self.assertTrue(any(t.startswith("tint - color")
                             for t in texts))
-        self.assertTrue(any(t.startswith("palette — palette")
+        self.assertTrue(any(t.startswith("palette - palette")
                             for t in texts))
         # The Rect is listed under "Found but not rendered".
         self.assertIn("frame", self.win.code_skipped_label.text())
@@ -4536,23 +4536,23 @@ class CodeInputExpansionTests(unittest.TestCase):
     def test_gdscript_items_show(self):
         self.assertTrue(self.win.load_code(self.gdscript))
         texts = self._texts()
-        self.assertTrue(any(t.startswith("tint — color")
+        self.assertTrue(any(t.startswith("tint - color")
                             for t in texts))
-        self.assertTrue(any(t.startswith("palette — palette")
+        self.assertTrue(any(t.startswith("palette - palette")
                             for t in texts))
 
     def test_lua_items_show(self):
         self.assertTrue(self.win.load_code(self.lua))
         texts = self._texts()
-        self.assertTrue(any(t.startswith("tint — color")
+        self.assertTrue(any(t.startswith("tint - color")
                             for t in texts))
-        self.assertTrue(any(t.startswith("palette — palette")
+        self.assertTrue(any(t.startswith("palette - palette")
                             for t in texts))
 
     def test_image_reference_opens_the_image(self):
         self.assertTrue(self.win.load_code(self.loader))
         texts = self._texts()
-        self.assertTrue(any(t.startswith("s — image, 64 x 32")
+        self.assertTrue(any(t.startswith("s - image, 64 x 32")
                             for t in texts))
         item = self.win.code_list.item(0)
         self.win.code_list.setCurrentItem(item)
@@ -6182,7 +6182,7 @@ class PolishTests(unittest.TestCase):
             "Prompt": "Describe a sprite and press Generate.",
             "Code": ("Import code or a game asset to see the sprites "
                      "it defines."),
-            "Library": "Your saved sprites — click one to preview it.",
+            "Library": "Your saved sprites - click one to preview it.",
             "Tileset": ("Build a Wang or blob tileset from base "
                         "tiles, then export it for Tiled or Godot."),
         }
@@ -6550,7 +6550,7 @@ class LibraryDepthGuiTests(unittest.TestCase):
         self.assertEqual(len(self._item_texts()), 3)
         self._set_combo(self.win.library_kind_combo, "sheet")
         self.assertEqual(self._item_texts(),
-                         ["Walk cycle — Sheet"])
+                         ["Walk cycle - Sheet"])
         self._set_combo(self.win.library_kind_combo, None)
         self._set_combo(self.win.library_source_combo, "code")
         self.assertEqual(self._item_texts(), ["Slime"])
@@ -6558,7 +6558,7 @@ class LibraryDepthGuiTests(unittest.TestCase):
         self._set_combo(self.win.library_collection_combo,
                         "walks")
         self.assertEqual(self._item_texts(),
-                         ["Walk cycle — Sheet"])
+                         ["Walk cycle - Sheet"])
         self._set_combo(self.win.library_collection_combo, "")
         self.assertEqual(sorted(self._item_texts()),
                          ["Knight", "Slime"])
@@ -6607,8 +6607,8 @@ class LibraryDepthGuiTests(unittest.TestCase):
         os.unlink(os.path.join(self.lib_dir, "knight.png"))
         self.win._refresh_library()
         self.assertEqual(sorted(self._item_texts()),
-                         ["Knight — Missing",
-                          "Walk cycle — Sheet"])
+                         ["Knight - Missing",
+                          "Walk cycle - Sheet"])
 
     def test_thumbnail_cache_builds_once_per_entry(self):
         self._add("Knight")
@@ -7483,7 +7483,7 @@ class SessionGuiTests(unittest.TestCase):
         self.assertTrue(self.win._recent_menu.isEnabled())
         actions = self.win._recent_menu.actions()
         self.assertEqual(len(actions), 1)
-        self.assertEqual(actions[0].text(), "first.png — image")
+        self.assertEqual(actions[0].text(), "first.png - image")
         self.assertEqual(actions[0].data(),
                          (self.image, "image"))
 
@@ -7534,9 +7534,9 @@ class SessionGuiTests(unittest.TestCase):
         self.assertTrue(self.win.load_image(self.image2))
         texts = [a.text()
                  for a in self.win._recent_menu.actions()]
-        self.assertEqual(texts, ["second.png — image",
-                                 "game1.py — code",
-                                 "first.png — image"])
+        self.assertEqual(texts, ["second.png - image",
+                                 "game1.py - code",
+                                 "first.png - image"])
 
     def test_recent_menu_click_loads_into_tab(self):
         if self.clip is None:
@@ -7580,7 +7580,7 @@ class SessionGuiTests(unittest.TestCase):
         self.assertTrue(self.win.load_image(self.amp))
         actions = self.win._recent_menu.actions()
         self.assertEqual(actions[0].text(),
-                         "rock && roll.png — image")
+                         "rock && roll.png - image")
 
     def test_restore_loads_last_image_video_code(self):
         if self.clip is None:
@@ -8817,7 +8817,7 @@ class AnimationTimelineTests(unittest.TestCase):
         self.assertTrue(self.win._add_video_tag("walk", 0, 3))
         self.assertEqual(self.win.video_tag_list.count(), 1)
         self.assertEqual(self.win.video_tag_list.item(0).text(),
-                         "walk — frames 1–4")
+                         "walk - frames 1-4")
         self.win.video_tag_list.setCurrentRow(0)
         self.win._on_video_tag_play()
         self.assertIsNotNone(self.win.video_play_tag)
@@ -10852,7 +10852,7 @@ class UpdateCheckGuiTests(unittest.TestCase):
         # The status bar still holds the first-launch message —
         # the quiet check wrote nothing.
         self.assertEqual(win.statusBar().currentMessage(),
-                         "Ready — import an image to begin.")
+                         "Ready. Import an image to begin.")
 
     def test_automatic_check_failure_is_status_bar_only(self):
         # An automatic failure never opens a modal on startup —
@@ -11956,7 +11956,7 @@ class FieldExplanationTests(unittest.TestCase):
     def test_lines_do_not_widen_the_column(self):
         # A word-wrapped label's size hint is its unwrapped
         # text width — left alone, the longest line stretches
-        # the whole column past the 268 px scroll area and the
+        # the whole column past the 280 px scroll area and the
         # right edge of every widget clips (the seed line's
         # tail and the preset buttons vanished this way before
         # the fix). Both columns' inner widgets must fit their
@@ -12052,8 +12052,8 @@ class GridTests(unittest.TestCase):
     window, by counting grid-colored pixels in window grabs.
     """
 
-    DARK_GRID = (0x2E, 0x2E, 0x36)
-    LIGHT_GRID = (0xD8, 0xD8, 0xD2)
+    DARK_GRID = (0x36, 0x31, 0x29)
+    LIGHT_GRID = (0xDC, 0xD5, 0xC7)
 
     @classmethod
     def setUpClass(cls):
@@ -12145,25 +12145,36 @@ class GridTests(unittest.TestCase):
         self.assertGreaterEqual(
             found, 200, "library list shows %d grid pixels" % found)
 
-    def test_grid_renders_on_image_column(self):
+    def test_grid_renders_on_canvas_not_column(self):
+        # The unslop pass scoped the grid to the work
+        # surfaces: the preview canvas carries it, the control
+        # column is plain warm ground now. Both halves are
+        # pinned — a grid creeping back onto the rail is the
+        # wallpaper look the pass took off.
         self.win.tabs.setCurrentIndex(0)
         self._settle()
         found = self._grid_pixels(
-            self._visible_column(), self.DARK_GRID)
+            self.win.after_scroll.viewport(), self.DARK_GRID)
         self.assertGreaterEqual(
+            found, 50, "pixel art canvas shows %d grid pixels"
+            % found)
+        found = self._grid_pixels(
+            self._visible_column(), self.DARK_GRID)
+        self.assertLess(
             found, 50, "image column shows %d grid pixels" % found)
 
-    def test_grid_shows_through_video_sections(self):
-        # The Video tab's sections are transparent, so the
-        # column grid shows through as one continuous grid —
-        # it must be visible INSIDE an expanded section body,
-        # not just in the gaps between sections.
+    def test_grid_stays_off_video_sections(self):
+        # The Video tab's sections sit on the column, and the
+        # column is grid-free since the unslop pass — so an
+        # expanded section body shows no grid either. (Before
+        # the pass the sections were transparent over the
+        # column's grid and this test pinned the opposite.)
         self.win.tabs.setCurrentIndex(1)
         self._settle()
         frames = self.win.video_sections["frames"]
         self.assertTrue(frames.isExpanded())
         found = self._grid_pixels(frames._body, self.DARK_GRID)
-        self.assertGreaterEqual(
+        self.assertLess(
             found, 30,
             "frames section body shows %d grid pixels" % found)
 
@@ -12217,9 +12228,13 @@ class GridTests(unittest.TestCase):
                              "%s stylesheet still has the tile "
                              "placeholder" % name)
             urls = re.findall(r'url\("([^"]+)"\)', sheet)
-            self.assertEqual(len(urls), 3,
+            # Two rules carry the tile since the unslop pass:
+            # QScrollArea#canvas (the work panes) and
+            # QListWidget (the thumbnail lists). The column
+            # rule is gone with the grid on the rails.
+            self.assertEqual(len(urls), 2,
                              "%s stylesheet has %d tile urls, "
-                             "expected 3" % (name, len(urls)))
+                             "expected 2" % (name, len(urls)))
             for url in urls:
                 self.assertTrue(os.path.isabs(url),
                                 "%s tile url is relative: %s"
@@ -13598,17 +13613,21 @@ class PieMenuTests(unittest.TestCase):
 
 
 class MotionTests(unittest.TestCase):
-    """Task 94: micro-interactions and spring motion.
+    """Task 94: micro-interactions and spring motion, as cut
+    back by the unslop pass (2026-12-25).
 
-    Buttons dip to 0.97 over 150 ms while pressed and settle
-    back on release; Library and Prompt cards lift 4 px over
-    200 ms under the mouse; a dropped strip frame lands with
-    an OutBack spring; picking an editor tool pops its
-    button; a finished generation or export pops the result
-    once. All of it is feedback only: clicks fire exactly as
-    before, files are written before the pulse starts, and
-    nothing runs when nothing is animating. Animation tests
-    wait for state, never a fixed sleep. Runner group g17.
+    What remains is the motion that explains something:
+    buttons dip to 0.97 over 150 ms while pressed and settle
+    back on release, and a dropped strip frame lands with an
+    OutBack spring. The finish pulse and the hover card
+    lifts were decoration over the result itself, so the
+    unslop pass removed them, code and call sites; the
+    no-motion tests below pin that exports, runs, and
+    generations now complete with no animation at all. All
+    of it is feedback only: clicks fire exactly as before,
+    and nothing runs when nothing is animating. Animation
+    tests wait for state, never a fixed sleep. Runner group
+    g17.
     """
 
     @classmethod
@@ -13688,15 +13707,18 @@ class MotionTests(unittest.TestCase):
     # ------------------------------------------------ the numbers
 
     def test_motion_numbers_match_the_task(self):
-        from pixel_forge.gui_shared import (LIFT_MS, LIFT_PX,
-                                            PRESS_MS, PRESS_SCALE,
-                                            PULSE_MS, SETTLE_MS)
+        from pixel_forge.gui_shared import (PRESS_MS, PRESS_SCALE,
+                                            SETTLE_MS)
         self.assertEqual(PRESS_SCALE, 0.97)
         self.assertEqual(PRESS_MS, 150)
-        self.assertEqual(LIFT_PX, 4)
-        self.assertEqual(LIFT_MS, 200)
         self.assertLessEqual(SETTLE_MS, 300)
-        self.assertLessEqual(PULSE_MS, 300)
+        # The unslop pass removed the lift and the pulse:
+        # their constants are gone with the code.
+        import pixel_forge.gui_shared as shared
+        for name in ("LIFT_PX", "LIFT_MS", "PULSE_MS",
+                     "PULSE_PEAK", "_CardLift", "_LiftDelegate"):
+            self.assertFalse(hasattr(shared, name), name)
+        self.assertFalse(hasattr(self.win._motion, "pulse"))
 
     def test_idle_window_carries_no_motion(self):
         # Nothing runs when nothing is animating: no effect on
@@ -13735,8 +13757,7 @@ class MotionTests(unittest.TestCase):
         self.assertEqual(len(clicks), 1)
         self.assertEqual(self.win._editor_tool, "pencil")
         # ... and everything settles: effect off, registry
-        # empty (the tool pop runs on the same button and
-        # finishes inside this wait).
+        # empty.
         self.assertTrue(self._wait_until(
             lambda: self._at_rest(button)))
 
@@ -13800,134 +13821,6 @@ class MotionTests(unittest.TestCase):
         self.assertIsNone(button.graphicsEffect())
         QTest.mouseRelease(button, Qt.MouseButton.RightButton)
 
-    # ------------------------------------------------ tool pop
-
-    def test_tool_pick_pops_the_button(self):
-        from PySide6.QtTest import QTest
-        self._load_image()
-        button = self.win.editor_tool_buttons["line"]
-        with mock.patch.object(self.win._motion, "pulse",
-                               wraps=self.win._motion.pulse) as spy:
-            QTest.mouseClick(button, Qt.MouseButton.LeftButton)
-        self.assertTrue(spy.called)
-        args, kwargs = spy.call_args
-        self.assertIs(args[0], button)
-        self.assertEqual(kwargs.get("peak"), 1.07)
-        self.assertEqual(self.win._editor_tool, "line")
-        self.assertTrue(self._wait_until(
-            lambda: self._at_rest(button)))
-
-    def test_number_key_pick_pops_too(self):
-        from PySide6.QtTest import QTest
-        self._load_image()
-        button = self.win.editor_tool_buttons["fill"]
-        with mock.patch.object(self.win._motion, "pulse",
-                               wraps=self.win._motion.pulse) as spy:
-            QTest.keyClick(self.win, Qt.Key.Key_3)
-            self.app.processEvents()
-        self.assertEqual(self.win._editor_tool, "fill")
-        self.assertTrue(spy.called)
-        self.assertIs(spy.call_args.args[0], button)
-
-    def test_pulse_peaks_and_settles(self):
-        # The pulse itself, driven directly on a stretched
-        # clock (the same code path with a longer duration,
-        # so the peak is wide enough to sample under load;
-        # the real 240 ms is pinned by the constants test).
-        # It rises to the peak and lands back at rest with
-        # the effect removed.
-        self._load_image()
-        label = self.win.after_label
-        self.win._motion.pulse(label, peak=1.05, duration=1500)
-        peak = [1.0]
-        deadline = time.monotonic() + 5
-        while time.monotonic() < deadline:
-            self.app.processEvents()
-            scale = self._scale_of(label)
-            if scale is not None:
-                peak[0] = max(peak[0], scale)
-            elif label not in self.win._motion._running:
-                break
-            time.sleep(0.002)
-        self.assertGreater(peak[0], 1.04)
-        self.assertIsNone(label.graphicsEffect())
-        self.assertNotIn(label, self.win._motion._running)
-
-    # ------------------------------------------------ card lift
-
-    def _fill_library(self):
-        self.win.library.add_image(
-            make_solid_image(32, 32, 255, 0, 0), "One")
-        self.win.library.add_image(
-            make_solid_image(32, 32, 0, 255, 0), "Two")
-        self.win._refresh_library()
-        self.win.tabs.setCurrentIndex(4)
-        self.app.processEvents()
-        self.assertEqual(self.win.library_list.count(), 2)
-
-    def test_library_card_lifts_and_settles(self):
-        from PySide6.QtTest import QTest
-        self._fill_library()
-        lst = self.win.library_list
-        item = lst.item(0)
-        rect = lst.visualItemRect(item)
-        QTest.mouseMove(lst.viewport(), rect.center())
-        lift = self.win.library_lift
-        self.assertTrue(self._wait_until(
-            lambda: lift.progress == 1.0),
-            "the card never lifted")
-        self.assertEqual(lift.hover_index.row(), 0)
-        # The lift is paint-only: the item's rect (and so its
-        # click target) never moved.
-        self.assertEqual(lst.visualItemRect(item), rect)
-        # Off the card onto blank grid space: it settles.
-        QTest.mouseMove(lst.viewport(),
-                        lst.viewport().rect().bottomLeft())
-        self.assertTrue(self._wait_until(
-            lambda: lift.progress == 0.0))
-        self.assertTrue(self._wait_until(
-            lambda: lift.hover_index is None))
-
-    def test_library_lift_moves_to_the_next_card(self):
-        from PySide6.QtTest import QTest
-        self._fill_library()
-        lst = self.win.library_list
-        lift = self.win.library_lift
-        QTest.mouseMove(lst.viewport(),
-                        lst.visualItemRect(lst.item(0)).center())
-        self.assertTrue(self._wait_until(
-            lambda: lift.progress == 1.0
-            and lift.hover_index is not None
-            and lift.hover_index.row() == 0))
-        QTest.mouseMove(lst.viewport(),
-                        lst.visualItemRect(lst.item(1)).center())
-        self.assertTrue(self._wait_until(
-            lambda: lift.hover_index is not None
-            and lift.hover_index.row() == 1
-            and lift.progress == 1.0),
-            "the lift never moved to the second card")
-
-    def test_prompt_card_lifts(self):
-        from PySide6.QtTest import QTest
-        from PySide6.QtWidgets import QListWidgetItem
-        from pixel_forge.gui_shared import thumb_pixmap
-        strip = self.win.prompt_strip
-        for number in range(2):
-            icon = thumb_pixmap(
-                make_solid_image(16, 16, 90 * number, 40, 40),
-                64)
-            strip.addItem(QListWidgetItem(
-                icon, "Candidate %d" % (number + 1)))
-        self.win.tabs.setCurrentIndex(2)
-        self.app.processEvents()
-        rect = strip.visualItemRect(strip.item(0))
-        QTest.mouseMove(strip.viewport(), rect.center())
-        self.assertTrue(self._wait_until(
-            lambda: self.win.prompt_lift.progress == 1.0),
-            "the candidate card never lifted")
-        self.assertEqual(
-            self.win.prompt_lift.hover_index.row(), 0)
-
     # ------------------------------------------------ strip settle
 
     def test_strip_settle_springs_and_lands(self):
@@ -13975,24 +13868,21 @@ class MotionTests(unittest.TestCase):
         self.assertIsNone(strip.graphicsEffect())
         self.assertEqual(self.win.video_order, order_before)
 
-    # ------------------------------------------------ finish moment
+    # --------------------------------------- no finish motion
 
-    def test_finish_pulse_on_export_success(self):
+    def test_export_success_runs_no_motion(self):
+        # The unslop pass: an export completes and nothing
+        # animates. The file is written, the result surface
+        # carries no effect, the registry is empty.
         self._load_image()
         out = os.path.join(self.tmp, "out.png")
         self.assertTrue(self.win.export_image(out))
-        # The file is written before the pulse starts: the
-        # animation never delays or blocks the action.
         self.assertTrue(os.path.exists(out))
-        label = self.win.after_label
-        self.assertTrue(
-            label in self.win._motion._running
-            or label.graphicsEffect() is not None,
-            "no finish pulse followed the export")
-        self.assertTrue(self._wait_until(
-            lambda: self._at_rest(label)))
+        self.assertNotIn(self.win.after_label,
+                         self.win._motion._running)
+        self.assertIsNone(self.win.after_label.graphicsEffect())
 
-    def test_no_finish_pulse_on_failed_export(self):
+    def test_no_motion_on_failed_export(self):
         self._load_image()
         bad = os.path.join(self.tmp, "missing-dir", "out.png")
         with mock.patch("pixel_forge.gui.warn_dialog"):
@@ -14001,14 +13891,14 @@ class MotionTests(unittest.TestCase):
                          self.win._motion._running)
         self.assertIsNone(self.win.after_label.graphicsEffect())
 
-    def test_finish_pulse_on_video_run(self):
-        with mock.patch.object(self.win._motion, "pulse",
-                               wraps=self.win._motion.pulse) as spy:
-            self._load_video()
-        targets = [call.args[0] for call in spy.call_args_list]
-        self.assertIn(self.win.video_preview_label, targets)
+    def test_video_run_runs_no_motion(self):
+        self._load_video()
+        self.assertNotIn(self.win.video_preview_label,
+                         self.win._motion._running)
+        self.assertIsNone(
+            self.win.video_preview_label.graphicsEffect())
 
-    def test_no_finish_pulse_on_video_cancel(self):
+    def test_video_cancel_runs_no_motion(self):
         from PySide6.QtCore import QObject, Signal
 
         class _StubWorker(QObject):
@@ -14021,13 +13911,12 @@ class MotionTests(unittest.TestCase):
         stub = _StubWorker()
         self.win.video_worker = stub
         stub.fired.connect(self.win._on_video_cancelled)
-        with mock.patch.object(self.win._motion, "pulse") as spy:
-            stub.fired.emit()
-            self.app.processEvents()
-        self.assertFalse(spy.called)
+        stub.fired.emit()
+        self.app.processEvents()
         self.assertIsNone(self.win.video_worker)
         self.assertIn("cancelled",
                       self.win.statusBar().currentMessage())
+        self.assertEqual(len(self.win._motion._running), 0)
 
     def _prompt_worker(self):
         from pixel_forge import imagegen as imagegen_mod
@@ -14042,33 +13931,340 @@ class MotionTests(unittest.TestCase):
         worker.done.connect(self.win._on_prompt_done)
         return batch, bdir, worker
 
-    def test_finish_pulse_on_prompt_done(self):
+    def test_prompt_done_loads_candidates_without_motion(self):
         batch, bdir, worker = self._prompt_worker()
         write_image(make_solid_image(24, 24, 10, 200, 90),
                     os.path.join(bdir, "cand_01.png"))
         batch["candidates"] = [
             {"file": "cand_01.png", "status": "pending",
              "seed": 42}]
-        with mock.patch.object(self.win._motion, "pulse",
-                               wraps=self.win._motion.pulse) as spy:
-            worker.done.emit(batch)
-            self.app.processEvents()
-        self.assertTrue(spy.called)
-        self.assertIs(spy.call_args.args[0],
-                      self.win.prompt_after_label)
+        worker.done.emit(batch)
+        self.app.processEvents()
         self.assertEqual(len(self.win.prompt_candidates), 1)
+        self.assertNotIn(self.win.prompt_after_label,
+                         self.win._motion._running)
+        self.assertIsNone(
+            self.win.prompt_after_label.graphicsEffect())
 
-    def test_no_finish_pulse_when_all_candidates_fail(self):
+    def test_prompt_all_failed_warns_without_motion(self):
         batch, _bdir, worker = self._prompt_worker()
         batch["candidates"] = [
             {"file": "cand_01.png", "status": "failed",
              "seed": 42, "error": "boom"}]
-        with mock.patch("pixel_forge.gui.warn_dialog"), \
-                mock.patch.object(self.win._motion, "pulse") as spy:
+        with mock.patch("pixel_forge.gui.warn_dialog"):
             worker.done.emit(batch)
             self.app.processEvents()
-        self.assertFalse(spy.called)
         self.assertIsNone(self.win.after_label.graphicsEffect())
+        self.assertEqual(len(self.win._motion._running), 0)
+
+
+class FirstRunTests(unittest.TestCase):
+    """Task 95: first run — setup checklist + teach by
+    playing.
+
+    A fresh window (isolated settings) shows the checklist
+    at the top of the Image tab with nothing ticked. Each
+    step ticks only when really done: load an image (step
+    1, and the Pencil comes to hand), change a pixelize
+    control (step 2), export or save to the library (step
+    3). The third tick finishes the first run and the panel
+    never returns; half-finished progress survives a
+    relaunch; dismissing counts as done. A window without
+    settings never shows the panel and never forces a
+    tool: the long-standing behavior. Runner group g18.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        cls.app = QApplication.instance() or QApplication(sys.argv)
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.lib_dir = os.path.join(self.tmp, "lib")
+        self.ini = os.path.join(self.tmp, "settings.ini")
+        self.src = write_image(
+            make_solid_image(64, 64, 200, 40, 40),
+            os.path.join(self.tmp, "photo.png"))
+        self.windows = []
+
+    def tearDown(self):
+        for win in self.windows:
+            win.close()
+            win.deleteLater()
+        self.app.processEvents()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    # ------------------------------------------------ helpers
+
+    def _settings(self):
+        """A fresh settings object over the test's own ini
+        file — a new object per window, so a relaunch proves
+        the state really reached disk. The update check is
+        off: these windows never phone home."""
+        settings = QSettings(self.ini, QSettings.Format.IniFormat)
+        settings.setValue("check_updates_on_startup", False)
+        settings.sync()
+        return settings
+
+    def _window(self, settings="default"):
+        from pixel_forge.gui import MainWindow
+        if settings == "default":
+            settings = self._settings()
+        win = MainWindow(library_dir=self.lib_dir, restore=False,
+                         settings=settings)
+        self.windows.append(win)
+        win.show()
+        self.app.processEvents()
+        return win
+
+    def _boxes(self, win):
+        return [box.isChecked() for box in win.first_run_step_boxes]
+
+    def _pixelize(self, win):
+        """The user's pixelize act: change the size control,
+        which re-pixelizes from the source."""
+        index = win.size_combo.findData(16)
+        win.size_combo.setCurrentIndex(index)
+        self.app.processEvents()
+
+    # ------------------------------------------------ the panel
+
+    def test_fresh_window_shows_checklist_unticked(self):
+        win = self._window()
+        self.assertFalse(win._first_run_done)
+        self.assertEqual(win._first_run_steps,
+                         [False, False, False])
+        self.assertTrue(win.first_run_panel.isVisible())
+        self.assertEqual(self._boxes(win), [False, False, False])
+        self.assertEqual(
+            [box.text() for box in win.first_run_step_boxes],
+            ["Import an image", "Pixelize it",
+             "Save or export it"])
+        self.assertEqual(win.first_run_dismiss_btn.text(),
+                         "Don't show this again")
+
+    def test_window_opens_on_the_image_tab(self):
+        # The checklist's home: the app opens on the Image
+        # tab, and the panel sits above the Import button in
+        # its column.
+        win = self._window()
+        self.assertEqual(win.tabs.currentIndex(), 0)
+        self.assertEqual(win.tabs.tabText(0), "Image")
+        layout = win.import_btn.parentWidget().layout()
+        self.assertLess(layout.indexOf(win.first_run_panel),
+                        layout.indexOf(win.import_btn))
+
+    def test_checklist_text_is_plain_and_controls_explained(self):
+        win = self._window()
+        texts = [label.text() for label in
+                 win.first_run_panel.findChildren(QLabel)]
+        texts += [box.text() for box in win.first_run_step_boxes]
+        texts.append(win.first_run_dismiss_btn.text())
+        for text in texts:
+            self.assertNotIn("\u2014", text, text)
+            self.assertNotIn("(s)", text, text)
+            self.assertNotIn("&", text, text)
+        self.assertTrue(
+            win.first_run_dismiss_btn.toolTip().strip())
+        for box in win.first_run_step_boxes:
+            self.assertTrue(box.toolTip().strip(), box.text())
+
+    def test_checklist_is_not_a_field_explanation(self):
+        # The panel's line borrows the explanation look but
+        # is not a field explanation: the task-89 registry
+        # keeps its exact key set.
+        win = self._window()
+        for label in win.first_run_panel.findChildren(QLabel):
+            self.assertNotIn(label, list(
+                win.field_explanations.values()))
+
+    # ------------------------------------------------ honest ticks
+
+    def test_load_ticks_step_one_only_and_puts_pencil_in_hand(self):
+        win = self._window()
+        self.assertTrue(win.load_image(self.src))
+        self.app.processEvents()
+        self.assertEqual(win._first_run_steps,
+                         [True, False, False])
+        self.assertEqual(self._boxes(win), [True, False, False])
+        self.assertTrue(win.first_run_panel.isVisible())
+        # Teach by playing: the first image opens with the
+        # Pencil in hand, through the real button.
+        self.assertEqual(win._editor_tool, "pencil")
+        self.assertTrue(
+            win.editor_tool_buttons["pencil"].isChecked())
+
+    def test_pixelize_ticks_step_two(self):
+        win = self._window()
+        win.load_image(self.src)
+        self._pixelize(win)
+        self.assertEqual((win.result_image.width(),
+                          win.result_image.height()), (16, 16))
+        self.assertEqual(win._first_run_steps,
+                         [True, True, False])
+        self.assertEqual(self._boxes(win), [True, True, False])
+        self.assertTrue(win.first_run_panel.isVisible())
+
+    def test_export_finishes_the_first_run(self):
+        win = self._window()
+        win.load_image(self.src)
+        self._pixelize(win)
+        out = os.path.join(self.tmp, "out.png")
+        self.assertTrue(win.export_image(out))
+        self.app.processEvents()
+        self.assertEqual(win._first_run_steps,
+                         [True, True, True])
+        self.assertTrue(win._first_run_done)
+        self.assertFalse(win.first_run_panel.isVisible())
+        saved = self._settings()
+        for key in ("firstrun/step1", "firstrun/step2",
+                    "firstrun/step3", "firstrun/done"):
+            self.assertTrue(saved.value(key, type=bool), key)
+
+    def test_library_save_ticks_step_three(self):
+        win = self._window()
+        win.load_image(self.src)
+        self._pixelize(win)
+        with mock.patch.object(
+                win, "_save_to_library_via_dialog",
+                return_value={"name": "photo pixel"}):
+            win._on_save_image_to_library()
+        self.app.processEvents()
+        self.assertEqual(win._first_run_steps,
+                         [True, True, True])
+        self.assertTrue(win._first_run_done)
+        self.assertFalse(win.first_run_panel.isVisible())
+
+    def test_cancelled_library_save_ticks_nothing(self):
+        win = self._window()
+        win.load_image(self.src)
+        self._pixelize(win)
+        with mock.patch.object(
+                win, "_save_to_library_via_dialog",
+                return_value=None):
+            win._on_save_image_to_library()
+        self.app.processEvents()
+        self.assertEqual(win._first_run_steps,
+                         [True, True, False])
+        self.assertFalse(win._first_run_done)
+        self.assertTrue(win.first_run_panel.isVisible())
+
+    def test_failed_load_ticks_nothing_and_gives_no_tool(self):
+        win = self._window()
+        missing = os.path.join(self.tmp, "missing.png")
+        with mock.patch("pixel_forge.gui.warn_dialog"):
+            self.assertFalse(win.load_image(missing))
+        self.app.processEvents()
+        self.assertEqual(win._first_run_steps,
+                         [False, False, False])
+        self.assertIsNone(win._editor_tool)
+        self.assertTrue(win.first_run_panel.isVisible())
+
+    def test_failed_export_ticks_nothing(self):
+        win = self._window()
+        win.load_image(self.src)
+        self._pixelize(win)
+        out = os.path.join(self.tmp, "no-such-dir", "out.png")
+        with mock.patch("pixel_forge.gui.warn_dialog"):
+            self.assertFalse(win.export_image(out))
+        self.app.processEvents()
+        self.assertEqual(win._first_run_steps,
+                         [True, True, False])
+        self.assertFalse(win._first_run_done)
+
+    # ------------------------------------------------ persistence
+
+    def test_relaunch_finished_never_shows_panel_or_tool(self):
+        first = self._window()
+        first.load_image(self.src)
+        self._pixelize(first)
+        first.export_image(os.path.join(self.tmp, "out.png"))
+        self.assertTrue(first._first_run_done)
+        first.close()
+        first.deleteLater()
+        self.app.processEvents()
+        second = self._window()
+        self.assertTrue(second._first_run_done)
+        self.assertFalse(second.first_run_panel.isVisible())
+        self.assertTrue(second.load_image(self.src))
+        self.app.processEvents()
+        self.assertIsNone(second._editor_tool)
+
+    def test_partial_progress_survives_relaunch(self):
+        first = self._window()
+        first.load_image(self.src)
+        self._pixelize(first)
+        first.close()
+        first.deleteLater()
+        self.app.processEvents()
+        second = self._window()
+        self.assertFalse(second._first_run_done)
+        self.assertEqual(second._first_run_steps,
+                         [True, True, False])
+        self.assertTrue(second.first_run_panel.isVisible())
+        self.assertEqual(self._boxes(second),
+                         [True, True, False])
+        # Step 3 is still there to earn: the relaunched
+        # window holds no result yet, so the user loads an
+        # image (steps 1 and 2 stay ticked from before) and
+        # exports it, which finishes the run.
+        self.assertTrue(second.load_image(self.src))
+        self.app.processEvents()
+        self.assertEqual(second._first_run_steps,
+                         [True, True, False])
+        self.assertTrue(second.export_image(
+            os.path.join(self.tmp, "out.png")))
+        self.app.processEvents()
+        self.assertTrue(second._first_run_done)
+        self.assertFalse(second.first_run_panel.isVisible())
+
+    def test_dismiss_hides_the_panel_forever(self):
+        win = self._window()
+        win.first_run_dismiss_btn.click()
+        self.app.processEvents()
+        self.assertTrue(win._first_run_done)
+        self.assertFalse(win.first_run_panel.isVisible())
+        self.assertTrue(self._settings().value(
+            "firstrun/done", type=bool))
+        win.close()
+        win.deleteLater()
+        self.app.processEvents()
+        second = self._window()
+        self.assertFalse(second.first_run_panel.isVisible())
+        # Dismissed counts as done for the tool too: a load
+        # picks nothing.
+        self.assertTrue(second.load_image(self.src))
+        self.app.processEvents()
+        self.assertIsNone(second._editor_tool)
+
+    # ------------------------------------------------ teach by playing
+
+    def test_second_load_keeps_the_users_own_tool(self):
+        win = self._window()
+        win.load_image(self.src)
+        self.assertEqual(win._editor_tool, "pencil")
+        win.editor_tool_buttons["eraser"].click()
+        self.app.processEvents()
+        self.assertEqual(win._editor_tool, "eraser")
+        other = write_image(
+            make_solid_image(32, 32, 40, 40, 200),
+            os.path.join(self.tmp, "other.png"))
+        self.assertTrue(win.load_image(other))
+        self.app.processEvents()
+        self.assertEqual(win._editor_tool, "eraser")
+
+    def test_window_without_settings_is_the_old_behavior(self):
+        from pixel_forge.gui import MainWindow
+        win = MainWindow(library_dir=self.lib_dir, restore=False)
+        self.windows.append(win)
+        win.show()
+        self.app.processEvents()
+        self.assertTrue(win._first_run_done)
+        self.assertFalse(win.first_run_panel.isVisible())
+        self.assertTrue(win.load_image(self.src))
+        self.app.processEvents()
+        self.assertIsNone(win._editor_tool)
 
 
 if __name__ == "__main__":

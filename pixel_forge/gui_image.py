@@ -6,10 +6,10 @@ One of the MainWindow mixins (task 58).
 from . import bgremove, normalmap, procedural
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPainter, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox, QSplitter, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QSlider, QSpinBox, QSplitter, QVBoxLayout, QWidget)
 from .codeinput import CODE_EXTENSIONS
 from .editor import (distinct_colors, draw_line, draw_rect_outline, flood_fill, line_points, pick_color, rect_points)
-from .gui_shared import (BgRemoveWorker, EDITOR_TOOLS, GridSnapWorker, MAX_CUSTOM_SIZE, NormalMapWorker, ORIGINAL_FIT, SIZE_PRESETS, _LayerStackCommand, _PieMenu, _PixelCanvas, _PixelEditCommand, gui_module, image_extensions, supported_filter)
+from .gui_shared import (BgRemoveWorker, EDITOR_TOOLS, GridSnapWorker, MAX_CUSTOM_SIZE, NormalMapWorker, ORIGINAL_FIT, SIZE_PRESETS, _LayerStackCommand, _PieMenu, _PixelButton, _PixelCanvas, _PixelEditCommand, gui_module, image_extensions, supported_filter)
 from .image import Image, argb
 from .layers import Layer, composite_layers, has_content
 from pathlib import Path
@@ -38,12 +38,21 @@ class ImageTabMixin:
 
         # ------------------------------------------------ controls
         # No fixed width here: the column lives in a scroll
-        # area (see _scrollable_column), which sets the 268 px
+        # area (see _scrollable_column), which sets the 280 px
         # width and lets the window shrink below the column's
         # height.
         controls = QWidget()
         form = QVBoxLayout(controls)
         form.setContentsMargins(0, 0, 0, 0)
+
+        # First run (task 95): the setup checklist sits at
+        # the very top of the column, above the Import
+        # button it teaches first. It is only ever visible
+        # while the first run is unfinished (see
+        # _refresh_first_run_panel); a finished or dismissed
+        # first run leaves the column exactly as it was.
+        self._load_first_run_state()
+        form.addWidget(self._build_first_run_panel())
 
         self.import_btn = QPushButton("Import image")
         self.import_btn.setToolTip(
@@ -62,7 +71,7 @@ class ImageTabMixin:
         self.bgremove_btn = QPushButton("Remove background")
         self.bgremove_btn.setToolTip(
             "Remove the background from the loaded image, on "
-            "this machine — the subject stays, the rest goes "
+            "this machine - the subject stays, the rest goes "
             "transparent")
         self.bgremove_btn.setEnabled(False)
         self.bgremove_btn.clicked.connect(
@@ -70,7 +79,7 @@ class ImageTabMixin:
         bgremove_row.addWidget(self.bgremove_btn)
         self.bgremove_cancel_btn = QPushButton("Cancel")
         self.bgremove_cancel_btn.setToolTip(
-            "Stop the background removal — the image is left "
+            "Stop the background removal - the image is left "
             "exactly as it was")
         self.bgremove_cancel_btn.setEnabled(False)
         self.bgremove_cancel_btn.clicked.connect(
@@ -390,7 +399,7 @@ class ImageTabMixin:
         form.addWidget(self._section("Layers"))
         self.layer_list = QListWidget()
         self.layer_list.setToolTip(
-            "Layers, top first — click to make one active, "
+            "Layers, top first - click to make one active, "
             "double-click a name to rename it")
         self.layer_list.setMaximumHeight(96)
         self.layer_list.setEditTriggers(
@@ -406,7 +415,7 @@ class ImageTabMixin:
             "layer_list",
             "Layers stack top first. Click one to paint on it."))
         # Two rows of two: four buttons in one row overflow
-        # the 268 px column and push Move down off the edge.
+        # the 280 px column and push Move down off the edge.
         layer_row = QHBoxLayout()
         self.layer_add_btn = QPushButton("Add layer")
         self.layer_add_btn.setToolTip(
@@ -471,6 +480,8 @@ class ImageTabMixin:
         self.before_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.before_label.setWordWrap(True)
         before_scroll = QScrollArea()
+        # A work surface: the grid lives here (unslop pass).
+        before_scroll.setObjectName("canvas")
         before_scroll.setWidgetResizable(True)
         before_scroll.setWidget(self.before_label)
         before_layout.addWidget(before_scroll)
@@ -513,7 +524,9 @@ class ImageTabMixin:
         # pie menu reads the same list, so the wheel and the
         # buttons can never disagree about the tools.
         for tool, label, tip in EDITOR_TOOLS:
-            button = QPushButton(label)
+            # _PixelButton: the tool in hand wears the
+            # stepped pixel notch (unslop signature).
+            button = _PixelButton(label)
             button.setCheckable(True)
             button.setToolTip(tip)
             button.clicked.connect(
@@ -549,7 +562,7 @@ class ImageTabMixin:
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.editor_color_scroll.setFixedHeight(32)
         self.editor_color_scroll.setToolTip(
-            "Colors this sprite uses — click one to paint with it")
+            "Colors this sprite uses - click one to paint with it")
         color_row_widget = QWidget()
         self.editor_color_layout = QHBoxLayout(color_row_widget)
         self.editor_color_layout.setContentsMargins(2, 2, 2, 2)
@@ -565,15 +578,158 @@ class ImageTabMixin:
         self.after_label.setToolTip(
             "Right-click for the tool wheel, or press Q")
         self.after_scroll = QScrollArea()
+        # A work surface: the grid lives here (unslop pass).
+        self.after_scroll.setObjectName("canvas")
         self.after_scroll.setWidgetResizable(True)
         self.after_scroll.setWidget(self.after_label)
         after_layout.addWidget(self.after_scroll)
+        # The sample caption (unslop pass): names the sample
+        # sprite for what it is while the pane holds no real
+        # result. Hidden the moment a result exists.
+        self.sample_label = QLabel(
+            "Sample sprite. Import an image and yours "
+            "replaces it.")
+        self.sample_label.setObjectName("explanation")
+        self.sample_label.setWordWrap(True)
+        after_layout.addWidget(self.sample_label)
         previews.addWidget(after_pane)
         self._update_editor_enabled()
+        self._show_sample_sprite()
 
-        previews.setSizes([500, 500])
+        previews.setSizes([440, 560])
         main_layout.addWidget(previews, 1)
         return root
+
+
+    # ------------------------------------------------ first run (task 95)
+    # The setup checklist: three steps (import an image,
+    # pixelize it, save or export it) at the top of this
+    # tab, shown only until the first run is done. Ticks are
+    # earned by really doing the step — the hooks sit on the
+    # success paths of load_image, update_preview, and the
+    # save/export paths, never on a press that failed or was
+    # cancelled. State lives in the settings (firstrun/…),
+    # so half-finished progress survives a relaunch and a
+    # finished first run never shows the panel again. A
+    # window without settings has nowhere to keep the state,
+    # so its first run reads as done: no panel, no tool in
+    # hand, the long-standing behavior.
+
+    def _load_first_run_state(self):
+        """Read the checklist state from the settings. All
+        three steps ticked counts as done even if the done
+        flag itself was never written."""
+        self._first_run_done = True
+        self._first_run_steps = [True, True, True]
+        if self._settings is None:
+            return
+        steps = [bool(self._settings.value(
+            "firstrun/step%d" % (index + 1), False, type=bool))
+            for index in range(3)]
+        done = bool(self._settings.value(
+            "firstrun/done", False, type=bool))
+        self._first_run_steps = steps
+        self._first_run_done = done or all(steps)
+
+
+    def _save_first_run_state(self):
+        """Write the checklist state back to the settings."""
+        if self._settings is None:
+            return
+        for index, ticked in enumerate(self._first_run_steps):
+            self._settings.setValue(
+                "firstrun/step%d" % (index + 1), bool(ticked))
+        self._settings.setValue("firstrun/done",
+                                bool(self._first_run_done))
+        self._settings.sync()
+
+
+    def _build_first_run_panel(self):
+        """The checklist panel: a heading, one plain line
+        saying what it is, the three steps as boxes that
+        tick themselves (they are a display, not a choice —
+        the mouse passes through and they take no focus),
+        and a way out for anyone who does not want it."""
+        panel = QWidget()
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self._section("Make your first sprite"))
+        line = QLabel(
+            "Three steps to a finished sprite. Each step "
+            "ticks itself when you have really done it.")
+        line.setObjectName("explanation")
+        line.setWordWrap(True)
+        # Like _explain's lines: ignored horizontally, so
+        # the wrapped text takes the column's width instead
+        # of stretching it.
+        line.setSizePolicy(QSizePolicy.Policy.Ignored,
+                           QSizePolicy.Policy.Preferred)
+        layout.addWidget(line)
+        self.first_run_step_boxes = []
+        for text, tip in (
+                ("Import an image",
+                 "Ticks itself when an image is loaded"),
+                ("Pixelize it",
+                 "Ticks itself when the loaded image is "
+                 "pixelized"),
+                ("Save or export it",
+                 "Ticks itself when the sprite is saved to "
+                 "the library or exported as a PNG")):
+            box = QCheckBox(text)
+            box.setToolTip(tip)
+            box.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            box.setAttribute(
+                Qt.WidgetAttribute.WA_TransparentForMouseEvents,
+                True)
+            layout.addWidget(box)
+            self.first_run_step_boxes.append(box)
+        self.first_run_dismiss_btn = QPushButton(
+            "Don't show this again")
+        self.first_run_dismiss_btn.setToolTip(
+            "Hide this list and never show it again. "
+            "Everything in the app still works without it")
+        self.first_run_dismiss_btn.clicked.connect(
+            self._on_first_run_dismiss)
+        layout.addWidget(self.first_run_dismiss_btn)
+        self.first_run_panel = panel
+        self._refresh_first_run_panel()
+        return panel
+
+
+    def _refresh_first_run_panel(self):
+        """Show the saved state: boxes ticked as earned, and
+        the panel itself only while the first run is
+        unfinished."""
+        panel = getattr(self, "first_run_panel", None)
+        if panel is None:
+            return
+        for box, ticked in zip(self.first_run_step_boxes,
+                               self._first_run_steps):
+            box.setChecked(ticked)
+        panel.setVisible(not self._first_run_done)
+
+
+    def _tick_first_run_step(self, index):
+        """Mark one checklist step done — the user really
+        did it (an image loaded, a pixelize finished, a save
+        or export wrote). The third tick finishes the first
+        run and the panel goes away for good."""
+        if self._first_run_done or self._first_run_steps[index]:
+            return
+        self._first_run_steps[index] = True
+        if all(self._first_run_steps):
+            self._first_run_done = True
+        self._save_first_run_state()
+        self._refresh_first_run_panel()
+
+
+    def _on_first_run_dismiss(self):
+        """Don't show this again: the first run counts as
+        done and the panel never comes back. Nothing in the
+        app works any differently without it."""
+        self._first_run_done = True
+        self._save_first_run_state()
+        self._refresh_first_run_panel()
 
 
     # ---------------------------------------------------------- input
@@ -599,7 +755,15 @@ class ImageTabMixin:
         self.source_image = image
         self.source_path = str(path)
         self._clear_generated_seed()
-        self.update_preview()
+        # The pixelize bundled into a load never earns the
+        # checklist's step 2 (task 95): the flag keeps
+        # update_preview from ticking it, on a first load
+        # and on a session restore alike.
+        self._first_run_in_load = True
+        try:
+            self.update_preview()
+        finally:
+            self._first_run_in_load = False
         # The preview zoom fits the pane on load (task 22) — the
         # old fixed 8x left a 16x16 sprite tiny and a 128x128 one
         # overflowing. A later control change does not re-fit.
@@ -608,6 +772,18 @@ class ImageTabMixin:
                                      % (Path(path).name, image.width(),
                                         image.height()))
         self._record_session(path, "image")
+        # First run (task 95): an image really loaded, so
+        # step 1 is earned. The first image of the first run
+        # also opens with the Pencil in hand (teach by
+        # playing), so drawing can start at once — pressing
+        # the real button, the same path as a click. Later
+        # loads never force a tool: whatever is in hand by
+        # then is the user's own pick.
+        if not self._first_run_done \
+                and not self._first_run_steps[0]:
+            self._tick_first_run_step(0)
+            if self._editor_tool is None:
+                self.editor_tool_buttons["pencil"].click()
         return True
 
 
@@ -672,7 +848,7 @@ class ImageTabMixin:
             self.bgremove_worker.cancel()
             self.bgremove_cancel_btn.setEnabled(False)
             self.statusBar().showMessage(
-                "Cancelling — stopping the removal…")
+                "Cancelling - stopping the removal…")
 
 
     def _bgremove_finished(self):
@@ -697,14 +873,12 @@ class ImageTabMixin:
         if result["source"] is not self.source_image:
             self.statusBar().showMessage(
                 "Background removed for an image that is no "
-                "longer loaded — the current image is unchanged")
+                "longer loaded - the current image is unchanged")
             return
         self.source_image = result["image"]
         self._clear_generated_seed()
         self.update_preview()
         self.statusBar().showMessage("Background removed")
-        # The finish moment (task 94), on the new result.
-        self._motion.pulse(self.after_label)
 
 
     def _on_bgremove_failed(self, message):
@@ -720,7 +894,7 @@ class ImageTabMixin:
             return
         self._bgremove_finished()
         self.statusBar().showMessage(
-            "Cancelled — the image is unchanged")
+            "Cancelled - the image is unchanged")
 
 
     def _stop_bgremove_worker(self):
@@ -820,7 +994,6 @@ class ImageTabMixin:
             "Snapped to a %g px grid (%d x %d sprite)"
             % (result["grid"][0], self.source_image.width(),
                self.source_image.height()))
-        self._motion.pulse(self.after_label)
 
 
     def _on_gridsnap_failed(self, message):
@@ -948,7 +1121,6 @@ class ImageTabMixin:
             "Normal map generated, %d x %d"
             % (self.normal_map_image.width(),
                self.normal_map_image.height()))
-        self._motion.pulse(self.after_label)
 
 
     def _on_normalmap_failed(self, message):
@@ -1079,7 +1251,7 @@ class ImageTabMixin:
             return
         message = "Imported " + "; ".join(imported)
         if skipped:
-            message += " — skipped: " + "; ".join(skipped)
+            message += " - skipped: " + "; ".join(skipped)
         self.statusBar().showMessage(message)
         if video_started:
             # The dropped video lands on a worker thread, and its
@@ -1264,6 +1436,15 @@ class ImageTabMixin:
         self._schedule_hover_prefetch("image")
         if not self._normalmap_running():
             self.normalmap_btn.setEnabled(True)
+        # First run (task 95): a pixelized result really
+        # exists now, so step 2 is earned — but only once
+        # step 1 is, and never for the pixelize bundled
+        # into a load (load_image flags it): the user
+        # pixelizes by changing a size, palette, or color
+        # control after the load.
+        if self._first_run_steps[0] \
+                and not self._first_run_in_load:
+            self._tick_first_run_step(1)
 
 
     def _refresh_info_label(self):
@@ -1316,12 +1497,60 @@ class ImageTabMixin:
             self._show_after_image(self.result_image)
 
 
+    def _show_sample_sprite(self):
+        """The empty Pixel art pane's sample (unslop pass):
+        the built-in generator's seed-42 pine tree, rendered
+        large on the checkerboard with its own palette strip
+        drawn under it, captioned as a sample by sample_label.
+        It is a picture only: result_image stays None, so
+        nothing can export, save, or edit it, and the first
+        real result replaces it through _show_after_image."""
+        if self.result_image is not None:
+            return
+        try:
+            sprite = procedural.generate("tree", 42, size=64)
+        except PixelForgeError:
+            return
+        board = gui_module.checkerboard_pixmap(
+            sprite, 6, smooth=False)
+        colors = distinct_colors(sprite)
+        swatch = 18
+        gap = 8
+        composed = QPixmap(board.width(),
+                           board.height() + gap + swatch)
+        composed.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(composed)
+        painter.drawPixmap(0, 0, board)
+        if colors:
+            step = min(swatch + 4,
+                       board.width() // len(colors))
+            x = (board.width()
+                 - step * len(colors) + 4) // 2
+            for value in colors:
+                painter.fillRect(x, board.height() + gap,
+                                 swatch, swatch,
+                                 QColor.fromRgba(value))
+                x += step
+        painter.end()
+        self.after_label.setPixmap(composed)
+        self.sample_label.setVisible(True)
+
+
     def _show_after_image(self, image):
         """Render one image into the pixel canvas at the current
         zoom — the live result, or a drag preview of it."""
         after = gui_module.checkerboard_pixmap(image, self.zoom_slider.value(),
                                     smooth=False)
         self.after_label.setPixmap(after)
+        # A real result (or its normal map) is on the canvas:
+        # the sample and its caption are gone. Settle the pane
+        # layout now, so a fit-to-pane measured straight after
+        # (load_image does one) reads the viewport at its real
+        # size, not shrunk by the caption that just hid.
+        self.sample_label.setVisible(False)
+        pane_layout = self.sample_label.parentWidget().layout()
+        if pane_layout is not None:
+            pane_layout.activate()
 
 
     # --------------------------------------------------------- export
@@ -1338,9 +1567,9 @@ class ImageTabMixin:
                                 "could not write: %s" % path)
             return False
         self.statusBar().showMessage("Exported %s" % Path(path).name)
-        # The finish moment (task 94): the exported result
-        # pops once. Decoration only: the file is written.
-        self._motion.pulse(self.after_label)
+        # First run (task 95): the sprite really left the
+        # app, so step 3 is earned.
+        self._tick_first_run_step(2)
         return True
 
 
@@ -1428,7 +1657,6 @@ class ImageTabMixin:
                         "could not write: %s" % path)
             return False
         self.statusBar().showMessage("Exported %s" % Path(path).name)
-        self._motion.pulse(self.after_label)
         return True
 
 
@@ -1536,8 +1764,6 @@ class ImageTabMixin:
             "Generated %s, seed %d (%d x %d)"
             % (self._procedural_what(kind, seed), seed,
                sprite.width(), sprite.height()))
-        # The finish moment (task 94), on the new sprite.
-        self._motion.pulse(self.after_label)
 
 
     # ------------------------------------------------ pixel editor
@@ -1614,20 +1840,12 @@ class ImageTabMixin:
         opens a dialog on click instead of painting, so its
         hint says so."""
         self._editor_tool = tool
-        # The morph (task 94): the picked button pops once as
-        # it becomes the tool in hand. Every pick path lands
-        # here (the buttons, the pie wheel, the number keys
-        # all press the real button), so one hook covers all
-        # three. The tools have no panels to morph into: the
-        # pop is the morph.
-        self._motion.pulse(self.editor_tool_buttons[tool],
-                           peak=1.07)
         if tool == "text":
             self.statusBar().showMessage(
                 "Text: click where the text goes")
             return
         self.statusBar().showMessage(
-            "%s — click or drag on the pixel preview"
+            "%s - click or drag on the pixel preview"
             % tool.capitalize())
 
 
@@ -1755,7 +1973,7 @@ class ImageTabMixin:
         color = pick_color(self.result_image, pixel[0], pixel[1])
         if color is None or (color >> 24) == 0:
             self.statusBar().showMessage(
-                "That pixel is transparent — the eraser paints "
+                "That pixel is transparent - the eraser paints "
                 "transparency")
             return
         self._editor_color = color

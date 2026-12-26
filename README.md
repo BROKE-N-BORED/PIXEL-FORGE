@@ -374,13 +374,24 @@ it keeps them and prints the way to remove them by hand.
   Right-click the Pixel art canvas, or press Q, for a tool
   wheel at the cursor — flick toward a tool and release to
   pick it. Number keys 1 to 7 pick the tools straight off.
-- **Small motion:** buttons dip a little while pressed;
-  Library and candidate cards lift under the mouse; a frame
-  dropped into a new spot in the strip lands with a small
-  spring; picking an editor tool pops its button; and when
-  a generation or an export finishes, the result pops once,
-  quietly. Every bit of it is quick and never delays the
-  click or the work it decorates.
+- **Small motion:** buttons dip a little while pressed,
+  and a frame dropped into a new spot in the strip lands
+  with a small spring. Every bit of it is quick and never
+  delays the click or the work it decorates.
+- **The look:** warm charcoal panels, with orange kept for
+  what is picked and the one live action on each tab.
+  Graph paper shows only where pixels are worked on.
+  Headings are plain words, disabled buttons are a neutral
+  grey, and the empty Pixel art pane opens on a sample
+  sprite, labelled as a sample, until your own work
+  replaces it.
+- **First run:** a short checklist at the top of the Image
+  tab walks the first sprite: import an image, pixelize it,
+  save or export it. Each step ticks itself only when it
+  has really been done, progress is kept between launches,
+  and the list disappears for good once finished (or when
+  dismissed). The first image opens with the Pencil in
+  hand, ready to draw.
 
 **Command line:**
 

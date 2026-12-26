@@ -84,7 +84,7 @@ class TilesetTabMixin:
         form.addWidget(self._section("Base tiles"))
         self.tileset_pick_a_btn = QPushButton("Choose base tile")
         self.tileset_pick_a_btn.setToolTip(
-            "Pick the base tile — the terrain for a blob set, "
+            "Pick the base tile - the terrain for a blob set, "
             "terrain A for a Wang set")
         self.tileset_pick_a_btn.clicked.connect(
             self._on_tileset_pick_a)
@@ -107,7 +107,7 @@ class TilesetTabMixin:
         b_form.setContentsMargins(0, 0, 0, 0)
         self.tileset_pick_b_btn = QPushButton("Choose terrain B")
         self.tileset_pick_b_btn.setToolTip(
-            "Pick the second base tile — terrain B for a Wang set")
+            "Pick the second base tile - terrain B for a Wang set")
         self.tileset_pick_b_btn.clicked.connect(
             self._on_tileset_pick_b)
         b_form.addWidget(self.tileset_pick_b_btn)
@@ -207,6 +207,8 @@ class TilesetTabMixin:
             Qt.AlignmentFlag.AlignCenter)
         self.tileset_preview_label.setWordWrap(True)
         self.tileset_preview_scroll = QScrollArea()
+        # A work surface: the grid lives here (unslop pass).
+        self.tileset_preview_scroll.setObjectName("canvas")
         self.tileset_preview_scroll.setWidgetResizable(True)
         self.tileset_preview_scroll.setWidget(self.tileset_preview_label)
         preview_layout.addWidget(self.tileset_preview_scroll, 1)

@@ -212,11 +212,11 @@ def check_disk_space(ctx, label, path, needed_bytes):
     else:
         free = free_bytes_for(path)
     if free is None:
-        ctx.log("Could not read the free disk space for %s — "
+        ctx.log("Could not read the free disk space for %s - "
                 "carrying on without the check." % label)
         return True
     if free >= needed_bytes:
-        ctx.log("Disk space for %s: %s free, %s needed — OK"
+        ctx.log("Disk space for %s: %s free, %s needed - OK"
                 % (label, format_bytes(free),
                    format_bytes(needed_bytes)))
         return True
@@ -520,7 +520,7 @@ class InstallContext:
             # check covers this when it knew an admin step was
             # coming (review B15).
             if not self.pkexec_warned:
-                self.log("  !! pkexec not found — cannot run admin "
+                self.log("  !! pkexec not found - cannot run admin "
                          "steps")
                 self.pkexec_warned = True
             return 127
@@ -665,7 +665,7 @@ def step_network(ctx):
         needs.append("ffmpeg")
     if getattr(ctx, "install_image_engine", False):
         needs += ["the image engine build", "the model download"]
-    ctx.log("You need internet to install Pixel Forge — the install "
+    ctx.log("You need internet to install Pixel Forge - the install "
             "downloads %s. Check your connection and press Install "
             "again." % ", ".join(needs))
     return StepResult(StepResult.FAIL, "no internet")
@@ -685,9 +685,9 @@ def step_system(ctx):
     # version cannot be detected.
     venv_pkg = venv_package_name()
     if venv_pkg == "python3-venv":
-        ctx.log("Could not detect the Python version — trying the "
+        ctx.log("Could not detect the Python version - trying the "
                 "unversioned python3-venv package.")
-    ctx.log("python3-venv or pip is missing — trying to install them "
+    ctx.log("python3-venv or pip is missing - trying to install them "
             "(asks for your password)…")
     code = ctx.run_admin(
         "export DEBIAN_FRONTEND=noninteractive; "
@@ -703,7 +703,7 @@ def step_system(ctx):
     # scrolled away in the log above.
     ctx.log_tail("apt")
     ctx.log("WARNING: python3-venv or pip is still missing (apt step "
-            "exited %s) — the install cannot continue without them. "
+            "exited %s) - the install cannot continue without them. "
             "Install them from the Software Manager (%s, "
             "python3-pip) and press Install again." % (code, venv_pkg))
     return StepResult(StepResult.FAIL, "python3-venv or pip missing")
@@ -722,14 +722,14 @@ def step_ffmpeg(ctx):
         ctx.log("OK: ffmpeg is already installed")
         return StepResult(StepResult.DONE, "already installed")
     if not getattr(ctx, "install_ffmpeg", False):
-        ctx.log("Skipped: ffmpeg not installed (your choice) — video "
+        ctx.log("Skipped: ffmpeg not installed (your choice) - video "
                 "import will be unavailable until you install it "
                 "(sudo apt install ffmpeg). Image import still works.")
         return StepResult(StepResult.DONE, "skipped")
     if ctx.dryrun:
         ctx.log("Would install ffmpeg (asks for your password)…")
         return StepResult(StepResult.DONE, "dry-run")
-    ctx.log("ffmpeg is missing — trying to install it (asks for your "
+    ctx.log("ffmpeg is missing - trying to install it (asks for your "
             "password)…")
     code = ctx.run_admin(
         "export DEBIAN_FRONTEND=noninteractive; "
@@ -740,11 +740,11 @@ def step_ffmpeg(ctx):
         return StepResult(StepResult.DONE)
     ctx.log_tail("apt")
     ctx.log("WARNING: ffmpeg could not be installed (apt step exited "
-            "%s) — video import will be unavailable until you install "
+            "%s) - video import will be unavailable until you install "
             "it (sudo apt install ffmpeg). Image import still works."
             % code)
     return StepResult(StepResult.WARN,
-                      "ffmpeg missing — video import unavailable")
+                      "ffmpeg missing - video import unavailable")
 
 
 def _ensure_engine_checkout(ctx, src):
@@ -769,17 +769,17 @@ def _ensure_engine_checkout(ctx, src):
                     "(already at %s)…" % (src, ENGINE_RELEASE))
             return True
         if code == 0:
-            ctx.log("The engine checkout is at %s, not %s — "
+            ctx.log("The engine checkout is at %s, not %s - "
                     "updating it…" % (tag or "an unknown commit",
                                       ENGINE_RELEASE))
         else:
-            ctx.log("The engine checkout in %s is damaged — "
+            ctx.log("The engine checkout in %s is damaged - "
                     "checking it out again…" % src)
         updated = all(ctx.run(cmd, timeout=900) == 0
                       for cmd in engine_update_commands(src))
         if updated:
             return True
-        ctx.log("Could not update the checkout — checking it out "
+        ctx.log("Could not update the checkout - checking it out "
                 "again from scratch…")
         shutil.rmtree(src, ignore_errors=True)
     elif src.exists():
@@ -791,7 +791,7 @@ def _ensure_engine_checkout(ctx, src):
     code = ctx.run(engine_clone_command(src), timeout=900)
     if code != 0:
         ctx.log("WARNING: could not check out the image engine "
-                "at %s (git clone exit %s) — prompt import will "
+                "at %s (git clone exit %s) - prompt import will "
                 "stay unavailable. Try ./install.sh "
                 "--with-image-engine in a terminal to see the git "
                 "output." % (ENGINE_RELEASE, code))
@@ -835,7 +835,7 @@ def _build_engine(ctx, src, build_dir, jobs):
     frozen."""
     resumed = (build_dir / "CMakeCache.txt").is_file()
     if build_dir.is_dir() and not resumed:
-        ctx.log("The engine build folder has no finished setup — "
+        ctx.log("The engine build folder has no finished setup - "
                 "clearing it and starting the build fresh…")
         shutil.rmtree(build_dir, ignore_errors=True)
     if resumed:
@@ -847,7 +847,7 @@ def _build_engine(ctx, src, build_dir, jobs):
         if code == 0:
             return True
         if resumed:
-            ctx.log("The resumed build failed — clearing the "
+            ctx.log("The resumed build failed - clearing the "
                     "build folder and rebuilding once from "
                     "clean…")
             shutil.rmtree(build_dir, ignore_errors=True)
@@ -858,7 +858,7 @@ def _build_engine(ctx, src, build_dir, jobs):
     finally:
         ctx.progress_parser = None
     ctx.log_tail("build")
-    ctx.log("WARNING: the image engine build failed — prompt "
+    ctx.log("WARNING: the image engine build failed - prompt "
             "import will stay unavailable. Try ./install.sh "
             "--with-image-engine in a terminal to see the build "
             "output.")
@@ -911,14 +911,14 @@ def step_image_engine(ctx):
         except OSError:
             have = "some"
         ctx.log("The model download was interrupted (%s of %s "
-                "downloaded) — resuming it instead of starting "
+                "downloaded) - resuming it instead of starting "
                 "over…" % (have, format_bytes(MODEL_SIZE_BYTES)))
         model = None
     if engine is not None and model is not None:
         ctx.log("OK: image engine and model are already installed")
         return StepResult(StepResult.DONE, "already installed")
     if not getattr(ctx, "install_image_engine", False):
-        ctx.log("Skipped: image engine not installed (your choice) — "
+        ctx.log("Skipped: image engine not installed (your choice) - "
                 "prompt import will be unavailable until you install "
                 "it (tick the box and press Install again, or run "
                 "./install.sh --with-image-engine). Image and video "
@@ -943,7 +943,7 @@ def step_image_engine(ctx):
                                 build_root, max(0, needed)):
             return StepResult(StepResult.WARN,
                               "not enough disk space for the "
-                              "image-engine build — prompt import "
+                              "image-engine build - prompt import "
                               "unavailable")
     if model is None:
         partial = model_home / MODEL_FILENAME
@@ -953,12 +953,12 @@ def step_image_engine(ctx):
                                 max(0, MODEL_SIZE_BYTES - have)):
             return StepResult(StepResult.WARN,
                               "not enough disk space for the image "
-                              "model download — prompt import "
+                              "model download - prompt import "
                               "unavailable")
     # Build tools first: the source build needs git, cmake, g++.
     missing = [t for t in ("git", "cmake", "g++") if not ctx.which(t)]
     if missing:
-        ctx.log("Build tools missing (%s) — trying to install them "
+        ctx.log("Build tools missing (%s) - trying to install them "
                 "(asks for your password)…" % ", ".join(missing))
         ctx.run_admin(
             "export DEBIAN_FRONTEND=noninteractive; "
@@ -968,13 +968,13 @@ def step_image_engine(ctx):
                    if not ctx.which(t)]
         if missing:
             ctx.log_tail("apt")
-            ctx.log("WARNING: build tools still missing (%s) — the "
+            ctx.log("WARNING: build tools still missing (%s) - the "
                     "image engine cannot be built. Install them "
                     "with: sudo apt install git cmake "
                     "build-essential, then press Install again."
                     % ", ".join(missing))
             return StepResult(StepResult.WARN,
-                              "build tools missing — prompt import "
+                              "build tools missing - prompt import "
                               "unavailable")
     if engine is None:
         # The prebuilt Linux binary needs glibc 2.43 (Ubuntu 26.04);
@@ -984,7 +984,7 @@ def step_image_engine(ctx):
         # ENGINE_RELEASE: a plain clone fetches whatever master
         # HEAD happens to be that day.
         ctx.log("Building the image engine from source (one-time "
-                "compile — allow up to half an hour)…")
+                "compile - allow up to half an hour)…")
         # The checkout + build live in a persistent folder (task
         # 85), not a temp dir: a freeze or failure mid-build
         # resumes from here on the next run. The job count is
@@ -998,17 +998,17 @@ def step_image_engine(ctx):
         cpus = os.cpu_count() or 1
         if available is not None and jobs < cpus:
             ctx.log("Building with %d parallel jobs (%s available "
-                    "memory — capped so the desktop stays usable)…"
+                    "memory - capped so the desktop stays usable)…"
                     % (jobs, format_bytes(available)))
         else:
             ctx.log("Building with %d parallel jobs…" % jobs)
         if not _ensure_engine_checkout(ctx, src):
             return StepResult(StepResult.WARN,
-                              "engine checkout failed — prompt "
+                              "engine checkout failed - prompt "
                               "import unavailable")
         if not _build_engine(ctx, src, build_dir, jobs):
             return StepResult(StepResult.WARN,
-                              "engine build failed — prompt "
+                              "engine build failed - prompt "
                               "import unavailable")
         # The old engine is moved aside first, never wiped: a
         # failed build must not destroy the working engine, and
@@ -1032,10 +1032,10 @@ def step_image_engine(ctx):
         engine = find_engine()
         if code != 0 or engine is None:
             ctx.log("WARNING: the built engine could not be "
-                    "installed to /opt/sd.cpp — prompt import "
+                    "installed to /opt/sd.cpp - prompt import "
                     "will stay unavailable.")
             return StepResult(StepResult.WARN,
-                              "engine install failed — prompt "
+                              "engine install failed - prompt "
                               "import unavailable")
         ctx.log("OK: image engine built: %s" % engine)
         # The engine is installed — the build files are multi-GB
@@ -1073,12 +1073,12 @@ def step_image_engine(ctx):
             # and Pixel Forge's own home second, so a model in
             # either one makes prompt import work (review B13 —
             # the old line named only the shared home).
-            ctx.log("WARNING: the model download failed (exit %s) — "
+            ctx.log("WARNING: the model download failed (exit %s) - "
                     "prompt import will stay unavailable until the "
                     "model is in ~/design-shell-models/ or "
                     "~/pixel-forge-models/." % code)
             return StepResult(StepResult.WARN,
-                              "model download failed — prompt import "
+                              "model download failed - prompt import "
                               "unavailable")
         # The download landed — prove it is the pinned model before
         # accepting it. A mismatched file is deleted, never kept:
@@ -1090,11 +1090,11 @@ def step_image_engine(ctx):
                 model_path.unlink()
             except OSError:
                 pass
-            ctx.log("WARNING: %s — the bad file was removed, so "
+            ctx.log("WARNING: %s - the bad file was removed, so "
                     "prompt import will stay unavailable until the "
                     "model downloads cleanly." % exc)
             return StepResult(StepResult.WARN,
-                              "model checksum failed — prompt import "
+                              "model checksum failed - prompt import "
                               "unavailable")
         ctx.log("OK: image model downloaded")
     return StepResult(StepResult.DONE)
@@ -1152,7 +1152,7 @@ def step_bgremove(ctx):
         except OSError:
             have = "some"
         ctx.log("The model download was interrupted (%s of %s "
-                "downloaded) — resuming it instead of starting "
+                "downloaded) - resuming it instead of starting "
                 "over…" % (have, format_bytes(MODEL_SIZE_BYTES)))
         model = None
     deps = deps_installed()
@@ -1161,7 +1161,7 @@ def step_bgremove(ctx):
         return StepResult(StepResult.DONE, "already installed")
     if not getattr(ctx, "install_bgremove", False):
         ctx.log("Skipped: background removal not installed (your "
-                "choice) — the Remove background button will say "
+                "choice) - the Remove background button will say "
                 "what to install until you tick the box and press "
                 "Install again, or run ./install.sh "
                 "--with-bgremove. Everything else still works.")
@@ -1183,15 +1183,15 @@ def step_bgremove(ctx):
                             max(0, BGREMOVE_BYTES - have)):
         return StepResult(StepResult.WARN,
                           "not enough disk space for background "
-                          "removal — the Remove background button "
+                          "removal - the Remove background button "
                           "will stay unavailable")
     if not deps:
         if not venv_python.is_file():
-            ctx.log("WARNING: no venv python at %s — the venv "
+            ctx.log("WARNING: no venv python at %s - the venv "
                     "step must have failed, so the packages "
                     "cannot be installed" % venv_python)
             return StepResult(StepResult.WARN,
-                              "no venv to install into — "
+                              "no venv to install into - "
                               "background removal unavailable")
         ctx.log("Installing the background-removal packages "
                 "(%s)…" % ", ".join(BGREMOVE_PACKAGES))
@@ -1201,13 +1201,13 @@ def step_bgremove(ctx):
         if code != 0 or not deps_installed():
             ctx.log_tail("pip")
             ctx.log("WARNING: the background-removal packages "
-                    "could not be installed — the Remove "
+                    "could not be installed - the Remove "
                     "background button will stay unavailable "
                     "until they install. Check your connection "
                     "and press Install again.")
             return StepResult(StepResult.WARN,
                               "background-removal packages failed "
-                              "— background removal unavailable")
+                              "- background removal unavailable")
         ctx.log("OK: background-removal packages installed")
     if model is None:
         ctx.log("Downloading the background-removal model "
@@ -1230,11 +1230,11 @@ def step_bgremove(ctx):
             # over. Only a completed-but-wrong file is deleted,
             # below.
             ctx.log("WARNING: the model download failed (exit %s) "
-                    "— the Remove background button will stay "
+                    "- the Remove background button will stay "
                     "unavailable until the model is in "
                     "~/.rembg/models/u2net/ or ~/.u2net/." % code)
             return StepResult(StepResult.WARN,
-                              "model download failed — background "
+                              "model download failed - background "
                               "removal unavailable")
         # The download landed — prove it is the pinned model
         # before accepting it. A mismatched file is deleted,
@@ -1247,12 +1247,12 @@ def step_bgremove(ctx):
                 model_path.unlink()
             except OSError:
                 pass
-            ctx.log("WARNING: %s — the bad file was removed, so "
+            ctx.log("WARNING: %s - the bad file was removed, so "
                     "the Remove background button will stay "
                     "unavailable until the model downloads "
                     "cleanly." % exc)
             return StepResult(StepResult.WARN,
-                              "model checksum failed — background "
+                              "model checksum failed - background "
                               "removal unavailable")
         ctx.log("OK: background-removal model downloaded")
     return StepResult(StepResult.DONE)
@@ -1287,7 +1287,7 @@ def step_packages(ctx):
     venv_python = (ctx.home / ".local" / "share" / "pixel-forge"
                    / "venv" / "bin" / "python")
     if not ctx.dryrun and not venv_python.is_file():
-        ctx.log("WARNING: no venv python at %s — the venv step must "
+        ctx.log("WARNING: no venv python at %s - the venv step must "
                 "have failed" % venv_python)
         return StepResult(StepResult.FAIL, "no venv to install into")
     ctx.run([str(venv_python), "-m", "pip", "install", "--quiet",
@@ -1302,7 +1302,7 @@ def step_packages(ctx):
     # The pip output is what says why the install failed — show
     # its tail here, at the failure (task 76).
     ctx.log_tail("pip")
-    ctx.log("WARNING: the pip install failed — Pixel Forge is not "
+    ctx.log("WARNING: the pip install failed - Pixel Forge is not "
             "installed yet. The download may have been interrupted, "
             "or the package index may be unreachable. Check your "
             "connection and press Install again.")
@@ -1332,13 +1332,13 @@ def step_files(ctx):
                 ctx.log("OK: App icons rendered from pixel-forge.svg")
             else:
                 ctx.log("WARNING: could not render app icons from "
-                        "the SVG (%s) — the menu entry will show a "
+                        "the SVG (%s) - the menu entry will show a "
                         "generic icon" % detail)
                 warnings.append("app icons could not be rendered "
                                 "(%s)" % detail)
         else:
             ctx.log("WARNING: no app icons found (no PNGs, no SVG) "
-                    "— the menu entry will show a generic icon")
+                    "- the menu entry will show a generic icon")
             warnings.append("app icons missing")
     for size in (48, 128, 256):
         dest = (ctx.home / ".local" / "share" / "icons" / "hicolor"
@@ -1357,7 +1357,7 @@ def step_files(ctx):
                             / "hicolor")])
         if code != 0:
             ctx.log("WARNING: gtk-update-icon-cache failed (exit %s) "
-                    "— the menu icon may not update until you log "
+                    "- the menu icon may not update until you log "
                     "out" % code)
             warnings.append("icon cache update failed")
 
@@ -1413,7 +1413,7 @@ def step_files(ctx):
         code = ctx.run(["update-desktop-database", str(apps_dir)])
         if code != 0:
             ctx.log("WARNING: update-desktop-database failed "
-                    "(exit %s) — the menu entry may not appear until "
+                    "(exit %s) - the menu entry may not appear until "
                     "you log out" % code)
             warnings.append("desktop database update failed")
     if not ok:
@@ -1562,7 +1562,7 @@ class InstallWorker(QThread):
                         if key == "system":
                             result = StepResult(
                                 StepResult.FAIL,
-                                "pkexec missing — python3-venv or "
+                                "pkexec missing - python3-venv or "
                                 "pip cannot be installed")
                         else:
                             result = StepResult(
@@ -1579,7 +1579,7 @@ class InstallWorker(QThread):
                 # is handled below, after the step returns). The
                 # remaining steps are marked skipped so the
                 # results list has one entry per step, as always.
-                ctx.log("Cancelled — stopping after %d of %d steps"
+                ctx.log("Cancelled - stopping after %d of %d steps"
                         % (index, total))
                 for later in range(index, total):
                     skipped = StepResult(StepResult.SKIPPED,
@@ -1609,7 +1609,7 @@ class InstallWorker(QThread):
                 ctx.log("=== Step %d of %d: %s ===" % (index + 1, total,
                                                        title))
                 ctx.log("Skipped: the packages step failed, so no "
-                        "shortcuts or menu launcher are written — a "
+                        "shortcuts or menu launcher are written - a "
                         "launcher would point at a broken install. "
                         "Press Install again once the packages step "
                         "passes.")
@@ -1650,7 +1650,7 @@ class InstallWorker(QThread):
                                     "cancelled")
                 results.append(result)
                 self.step_status.emit(index, result.status)
-                ctx.log("Cancelled — stopping after %d of %d steps"
+                ctx.log("Cancelled - stopping after %d of %d steps"
                         % (index, total))
                 # The resume line is logged once by the window's
                 # finish handler (it covers every cancel path) —
@@ -1665,7 +1665,7 @@ class InstallWorker(QThread):
                 packages_failed = True
             if key == "network" and result.status == StepResult.FAIL:
                 network_failed = True
-                ctx.log("Stopping here — the remaining steps need an "
+                ctx.log("Stopping here - the remaining steps need an "
                         "internet connection.")
             results.append(result)
             self.step_status.emit(index, result.status)
@@ -1713,7 +1713,7 @@ class InstallerWindow(QMainWindow):
             header.addWidget(icon_label)
         title = QLabel(
             "<b>Install Pixel Forge</b><br>"
-            "Turn images and videos into pixel art and sprites — the "
+            "Turn images and videos into pixel art and sprites - the "
             "installer sets up a private Python environment and puts "
             "Pixel Forge in your app menu.<br>"
             "This takes a few minutes and needs internet for the "
@@ -1739,7 +1739,7 @@ class InstallerWindow(QMainWindow):
 
         self.image_engine_check = QCheckBox(
             "Install the image engine for prompt support (source "
-            "build plus a 2.1 GB model download — takes a while)")
+            "build plus a 2.1 GB model download - takes a while)")
         self.image_engine_check.setChecked(False)
         self.image_engine_check.setToolTip(
             "Builds stable-diffusion.cpp from source and downloads "
@@ -1749,7 +1749,7 @@ class InstallerWindow(QMainWindow):
 
         self.bgremove_check = QCheckBox(
             "Install background removal (about 176 MB model "
-            "download plus packages — removes photo backgrounds "
+            "download plus packages - removes photo backgrounds "
             "on this machine)")
         self.bgremove_check.setChecked(False)
         self.bgremove_check.setToolTip(
@@ -1761,7 +1761,7 @@ class InstallerWindow(QMainWindow):
         self.steps_list = QListWidget()
         self.steps_list.setMaximumHeight(140)
         for _key, title_text, _func in STEPS:
-            item = QListWidgetItem("%s  —  pending" % title_text)
+            item = QListWidgetItem("%s  -  pending" % title_text)
             self.steps_list.addItem(item)
         layout.addWidget(self.steps_list)
 
@@ -1797,11 +1797,11 @@ class InstallerWindow(QMainWindow):
         layout.addLayout(row)
 
         self.setCentralWidget(root)
-        self.statusBar().showMessage("Ready — press Install when "
+        self.statusBar().showMessage("Ready - press Install when "
                                      "you are ready.")
         self._log("Pixel Forge installer. Press Install to begin.")
         if dryrun:
-            self._log("DRY RUN — nothing will be installed or changed.")
+            self._log("DRY RUN - nothing will be installed or changed.")
 
     # -- logging ------------------------------------------------------
 
@@ -1824,7 +1824,7 @@ class InstallerWindow(QMainWindow):
         self.progress_bar.setValue(0)
         for index in range(self.steps_list.count()):
             _key, title, _func = STEPS[index]
-            self.steps_list.item(index).setText("%s  —  pending"
+            self.steps_list.item(index).setText("%s  -  pending"
                                                % title)
         self.statusBar().showMessage("Installing…")
         self._worker = InstallWorker(
@@ -1848,7 +1848,7 @@ class InstallerWindow(QMainWindow):
     def _on_step_status(self, index, status):
         _key, title, _func = STEPS[index]
         label = STATUS_LABEL.get(status, status)
-        self.steps_list.item(index).setText("%s  —  %s" % (title, label))
+        self.steps_list.item(index).setText("%s  -  %s" % (title, label))
         if status == "running…":
             self._running_index = index
         elif self._running_index == index:
@@ -1863,7 +1863,7 @@ class InstallerWindow(QMainWindow):
         if self._running_index is not None:
             _key, title, _func = STEPS[self._running_index]
             self.steps_list.item(self._running_index).setText(
-                "%s  —  running… %d%%" % (title, value))
+                "%s  -  running… %d%%" % (title, value))
 
     def _on_finished(self, results):
         self._installing = False
@@ -1891,7 +1891,7 @@ class InstallerWindow(QMainWindow):
             self.statusBar().showMessage(
                 "Cancelled. Press Install to resume.")
             self._log("")
-            self._log("Cancelled. Nothing was left half-installed — "
+            self._log("Cancelled. Nothing was left half-installed - "
                       "press Install again to pick up where it "
                       "stopped (the engine build and the model "
                       "download both resume).")
@@ -1902,7 +1902,7 @@ class InstallerWindow(QMainWindow):
                     os.path.expanduser("~"))
             if can_launch:
                 self.launch_btn.setEnabled(True)
-                self._log("A previous install still works — Launch "
+                self._log("A previous install still works - Launch "
                           "is available.")
             return
         self.progress_bar.setValue(100)
@@ -1920,7 +1920,7 @@ class InstallerWindow(QMainWindow):
             if can_launch:
                 if warned:
                     self.statusBar().showMessage(
-                        "Installed with %s — see the log"
+                        "Installed with %s - see the log"
                         % plural(len(warned), "warning"))
                 else:
                     self.statusBar().showMessage("Installed!")
@@ -1932,23 +1932,23 @@ class InstallerWindow(QMainWindow):
                           "--size 32 --colors 16")
             else:
                 self.statusBar().showMessage(
-                    "Installed, but Pixel Forge does not start — "
+                    "Installed, but Pixel Forge does not start - "
                     "see the log")
                 self._log("")
                 self._log("Every step passed, but the installed GUI "
-                          "does not import — Launch is unavailable. "
+                          "does not import - Launch is unavailable. "
                           "Press Install again to redo the install.")
         else:
             self.statusBar().showMessage(
-                "Finished with %s — see the log"
+                "Finished with %s - see the log"
                 % plural(len(failed), "failed step"))
             self._log("")
             self._log("Some steps failed. You can press Install again "
-                      "— it redoes the failed steps and leaves the "
+                      "- it redoes the failed steps and leaves the "
                       "rest alone.")
             if can_launch:
                 self.launch_btn.setEnabled(True)
-                self._log("A previous install still works — Launch "
+                self._log("A previous install still works - Launch "
                           "is available.")
             else:
                 self._log("Launch is unavailable: the installed GUI "
@@ -1962,7 +1962,7 @@ class InstallerWindow(QMainWindow):
         if not (gui.is_file() or gui.is_symlink()):
             QMessageBox.warning(
                 self, "Pixel Forge is not installed yet",
-                "The launcher was not found — the install may "
+                "The launcher was not found - the install may "
                 "not have finished. Press Install and try again.")
             return
         try:
@@ -1980,7 +1980,7 @@ class InstallerWindow(QMainWindow):
     def closeEvent(self, event):
         if self._installing:
             self.statusBar().showMessage(
-                "Install in progress — press Cancel to stop it.")
+                "Install in progress - press Cancel to stop it.")
             event.ignore()
             return
         event.accept()

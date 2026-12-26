@@ -38,7 +38,8 @@ from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView,
                                QScrollArea, QSlider, QSpinBox, QSplitter,
                                QStackedWidget, QStatusBar,
                                QStyleOptionViewItem, QStyledItemDelegate,
-                               QTabWidget, QTextEdit, QVBoxLayout, QWidget)
+                               QTabBar, QTabWidget, QTextEdit, QVBoxLayout,
+                               QWidget)
 
 from . import __version__
 from . import bgremove
@@ -164,29 +165,34 @@ AUTOSAVE_DEBOUNCE_MS = 2000  # ms of no changes before the
 # OUTSIDE the stylesheet string: Qt stylesheets have no # comments,
 # and a # line inside the string would be parsed as a selector.
 #
-# Pixel-native identity (task 88, U15): square corners on
-# everything (buttons, inputs, sliders, tabs, checkboxes —
-# square reads as pixel-native), one accent per theme (dark:
-# #e07020 for shapes and borders, #ffb066 for text), crisp
-# 1 px borders, and square tabs with an accent bar on the
-# selected one. No blur, no translucency, no per-frame
-# painting (entry 007 Liquid Glass stays rejected for frame
-# cost). Both themes style the same selector set (pinned in
-# tests/test_polish.py), and every text color still clears
-# the task-22 bar. The pixel-grid motif (v0.81, the rest of
-# task 88) is a stylesheet background-image on the lists,
-# the scroll-area viewports, and the tab columns — the
-# documented Qt mechanism, proven by experiment (see
-# pf-verify/v81/grid-research.md). The v0.79 attempt failed
-# for two lesser reasons, not a Qt limitation: its tile path
-# was relative, so the stylesheet engine could not load the
-# pixmap ("Could not create pixmap" — Qt resolves url()
-# against the working directory), and its scroll-area rule
-# painted a viewport the tab columns' content widgets cover.
-# The tile path below is therefore ABSOLUTE, and the columns
-# carry the grid on the content widget itself (#column).
-# The other two v0.79 dead ends stay dead for real reasons:
-# a texture brush in the viewport palette is overwritten by
+# Pixel-native identity (task 88, U15), warmed by the
+# unslop pass (2026-12-25): square corners on everything
+# (buttons, inputs, sliders, tabs, checkboxes — square
+# reads as pixel-native), warm-tinted neutrals (the furniture
+# is warm charcoal, never blue-grey), and one accent per
+# theme (dark #e07020, light #8a4513) that now works only
+# three jobs: selection, the one live primary action per
+# tab, and focus. Headings take the plain text color and no
+# bold — hierarchy comes from spacing and surface steps,
+# not from shouting in orange. Disabled controls, export
+# buttons included, all go the same neutral grey. No blur,
+# no translucency, no per-frame painting (entry 007 Liquid
+# Glass stays rejected for frame cost). Both themes style
+# the same selector set (pinned in tests/test_polish.py),
+# and every text color still clears the task-22 bar.
+# The pixel-grid motif (v0.81, the rest of task 88) is a
+# stylesheet background-image, and the unslop pass scoped
+# it to real work surfaces only: the canvas scroll areas
+# (QScrollArea#canvas, set on the preview and editor panes)
+# and the thumbnail lists (QListWidget: library grid,
+# frame strip, candidate strip). The tab columns and plain
+# scroll areas no longer carry it — grid means "pixels are
+# edited here", nothing else. The documented Qt mechanism
+# is proven by experiment (see pf-verify/v81/grid-research.md):
+# the tile path below is ABSOLUTE, because Qt resolves
+# stylesheet url() against the working directory. The two
+# v0.79 dead ends stay dead for real reasons: a texture
+# brush in the viewport palette is overwritten by
 # QStyleSheetStyle::polish on every re-polish (first show,
 # theme switch), and a stylesheet set directly on a viewport
 # is refused (viewports are unstylable — their rules come
@@ -210,151 +216,230 @@ def _grid_tile(name):
 _GRID_TILE_DARK = _grid_tile("grid-tile-dark.png")
 _GRID_TILE_LIGHT = _grid_tile("grid-tile-light.png")
 DARK_STYLESHEET = """
-QMainWindow, QWidget { background-color: #232329; color: #e8e6e3; }
+QMainWindow, QWidget { background-color: #232120; color: #ece7df; }
 QLabel { background-color: transparent; }
-QLabel#heading { font-weight: bold; font-size: 13px; color: #ffb066; }
-QPushButton#sectionHeader { font-weight: bold; font-size: 13px; color: #ffb066; background: transparent; border: none; text-align: left; padding: 4px 0; }
+QLabel#heading { font-size: 13px; color: #ece7df; }
+QPushButton#sectionHeader { font-size: 13px; color: #ece7df; background: transparent; border: none; text-align: left; padding: 4px 0; }
 QLabel#warning { color: #ffb066; }
-QLabel#explanation { font-size: 12px; color: #b8b5b0; }
+QLabel#explanation { font-size: 11px; color: #aca191; }
 QLabel[overLimit="true"] { color: #ffb066; }
-QPushButton { background-color: #3a3a42; border: 1px solid #55555e;
-    border-radius: 0px; padding: 7px 14px; }
-QPushButton:hover { background-color: #4a4a54; }
-QPushButton:pressed { background-color: #2e2e35; }
-QPushButton:checked { background-color: #4a4a54;
+QPushButton { background-color: #35312b; border: 1px solid #45403a;
+    border-radius: 0px; padding: 8px 16px; }
+QPushButton:hover { background-color: #423d35; }
+QPushButton:pressed { background-color: #292622; }
+QPushButton:checked { background-color: #423d35;
     border-color: #e07020; }
-QPushButton:disabled { color: #77777f; border-color: #3a3a42; }
-QPushButton#export { background-color: #8a4513; border-color: #d97a2e;
-    font-weight: bold; }
+QPushButton:disabled { color: #7d766a; border-color: #35312b; }
+QPushButton#export { background-color: #8a4513; border-color: #d97a2e; }
 QPushButton#export:hover { background-color: #9a4c15; }
-QPushButton#export:disabled { background-color: #4a3226; color: #77777f; }
-QComboBox, QSpinBox, QLineEdit { background-color: #2e2e35;
-    border: 1px solid #55555e; border-radius: 0px; padding: 4px; }
-QDoubleSpinBox { background-color: #2e2e35; border: 1px solid #55555e;
+QPushButton#export:disabled { background-color: #2b2823; color: #7d766a; border-color: #35312b; }
+QComboBox, QSpinBox, QLineEdit { background-color: #2b2823;
+    border: 1px solid #45403a; border-radius: 0px; padding: 4px; }
+QDoubleSpinBox { background-color: #2b2823; border: 1px solid #45403a;
     border-radius: 0px; padding: 4px; }
 QComboBox::drop-down { border: none; }
-QSlider::groove:horizontal { height: 6px; background: #3a3a42;
+QSlider::groove:horizontal { height: 6px; background: #35312b;
     border-radius: 0px; }
 QSlider::handle:horizontal { width: 14px; height: 14px; margin: -4px 0;
     background: #e07020; border-radius: 0px; }
-QScrollArea { background-color: #1a1a1f; background-image: url("__GRID_TILE_DARK__"); border: 1px solid #3a3a42; }
-QListWidget { background-color: #1a1a1f; background-image: url("__GRID_TILE_DARK__"); border: 1px solid #3a3a42; }
-QListWidget::item:selected { background-color: #3a3a42; }
-QWidget#column { background-color: #232329; background-image: url("__GRID_TILE_DARK__"); }
+QScrollArea { background-color: #1e1c1a; border: 1px solid #45403a; }
+QScrollArea#canvas { background-color: #1e1c1a; background-image: url("__GRID_TILE_DARK__"); border: 1px solid #45403a; }
+QListWidget { background-color: #1e1c1a; background-image: url("__GRID_TILE_DARK__"); border: 1px solid #45403a; }
+QListWidget::item:selected { background-color: #35312b; }
+QWidget#column { background-color: #232120; }
 QWidget#section { background-color: transparent; }
 QWidget#sectionBody { background-color: transparent; }
-QSplitter::handle { background-color: #3a3a42; }
-QStatusBar { background-color: #1a1a1f; color: #b8b5b0; }
+QSplitter::handle { background-color: #45403a; }
+QStatusBar { background-color: #1b1917; color: #b8b0a1; }
 QLabel#activityDot { background-color: #e07020; min-width: 10px; max-width: 10px; min-height: 10px; max-height: 10px; }
-QLabel#activityText { color: #b8b5b0; }
+QLabel#activityText { color: #b8b0a1; }
 QPushButton#activityCancel { padding: 2px 8px; }
-QTabWidget::pane { border: 1px solid #3a3a42; }
-QTabBar::tab { background-color: #2e2e35; border: 1px solid #3a3a42;
+QTabWidget::pane { border: 1px solid #45403a; }
+QTabBar::tab { background-color: #2b2823; border: 1px solid #45403a;
     border-bottom: none; padding: 8px 16px; margin-right: 2px; }
-QTabBar::tab:hover { background-color: #3a3a42; }
-QTabBar::tab:selected { background-color: #232329;
+QTabBar::tab:hover { background-color: #35312b; }
+QTabBar::tab:selected { background-color: #232120;
     border-top: 3px solid #e07020; }
-QMenuBar { background-color: #1a1a1f; color: #e8e6e3; }
-QMenuBar::item:selected { background-color: #3a3a42; }
-QMenu { background-color: #2e2e35; border: 1px solid #55555e;
-    color: #e8e6e3; }
-QMenu::item:selected { background-color: #3a3a42; }
-QToolTip { background-color: #1a1a1f; color: #e8e6e3;
-    border: 1px solid #55555e; }
+QMenuBar { background-color: #1b1917; color: #ece7df; }
+QMenuBar::item:selected { background-color: #35312b; }
+QMenu { background-color: #2b2823; border: 1px solid #45403a;
+    color: #ece7df; }
+QMenu::item:selected { background-color: #3a362f; }
+QToolTip { background-color: #1b1917; color: #ece7df;
+    border: 1px solid #45403a; }
 QCheckBox::indicator { width: 14px; height: 14px;
-    border: 1px solid #55555e; background-color: #2e2e35; }
+    border: 1px solid #45403a; background-color: #2b2823; }
 QCheckBox::indicator:checked { background-color: #e07020;
     border-color: #e07020; }
-QProgressBar { background-color: #2e2e35; border: 1px solid #55555e;
-    color: #e8e6e3; }
+QProgressBar { background-color: #2b2823; border: 1px solid #45403a;
+    color: #ece7df; }
 QProgressBar::chunk { background-color: #8a4513; }
-QTextEdit { background-color: #2e2e35; border: 1px solid #55555e; }
+QTextEdit { background-color: #2b2823; border: 1px solid #45403a; }
 """.replace("__GRID_TILE_DARK__", _GRID_TILE_DARK)
 
 
-# Light theme (task 67): the same rules as the dark sheet, with
-# the colors flipped. The export button keeps the dark orange
+# Light theme (task 67): the same rules as the dark sheet, in
+# the warm paper family. The export button keeps the dark orange
 # background, so it carries its own light text color — the main
 # text color is dark now and would vanish on the orange. Measured
-# against the task-22 bar (WCAG AA 4.5:1 for normal text): main
-# text 13.94:1, button text 12.03:1, export text 6.37:1, export
-# hover 5.48:1, heading and warning 6.37:1, status text 6.06:1,
-# input text 15.63:1, menu text 15.63:1, tab text 12.03:1,
-# tooltip text 15.63:1, progress text on its chunk 5.04:1,
-# list text 15.63:1, explanation text 6.58:1 (dark 7.65:1).
-# Text on the grid lines themselves (v0.81): light list text
-# 10.92:1, heading 4.99:1, explanation 5.15:1; dark list text
-# 10.81:1, heading 7.47:1, explanation 6.59:1 — the grid can
-# never push a pair under the bar.
-# All pinned in tests/test_polish.py. The
-# light accent is #8a4513 throughout (headings, slider, checked
-# borders, selected tab bar, ticked checkboxes); the progress
-# chunk is the lighter #d97a2e so the dark text stays readable
-# on it.
+# against the task-22 bar (WCAG AA 4.5:1 for normal text) after
+# the unslop warming (2026-12-25): main text 13.46:1, button
+# text 11.85:1, export text 6.46:1, export hover 5.55:1, heading
+# 13.46:1, warning 6.34:1, status text 6.28:1, input text
+# 14.92:1, explanation text 6.31:1 (dark 6.31:1). Text on the
+# grid lines themselves: light text 10.39:1, explanation 4.87:1;
+# dark text 10.48:1, explanation 5.07:1 — the grid can never
+# push a pair under the bar. All pinned in tests/test_polish.py.
+# The light accent is #8a4513 (slider, checked borders, selected
+# tab bar, ticked checkboxes); the progress chunk is the lighter
+# #d97a2e so the dark text stays readable on it.
 LIGHT_STYLESHEET = """
-QMainWindow, QWidget { background-color: #f2f2f0; color: #232329; }
+QMainWindow, QWidget { background-color: #f4f1ec; color: #2a2521; }
 QLabel { background-color: transparent; }
-QLabel#heading { font-weight: bold; font-size: 13px; color: #8a4513; }
-QPushButton#sectionHeader { font-weight: bold; font-size: 13px; color: #8a4513; background: transparent; border: none; text-align: left; padding: 4px 0; }
+QLabel#heading { font-size: 13px; color: #2a2521; }
+QPushButton#sectionHeader { font-size: 13px; color: #2a2521; background: transparent; border: none; text-align: left; padding: 4px 0; }
 QLabel#warning { color: #8a4513; }
-QLabel#explanation { font-size: 12px; color: #55555e; }
+QLabel#explanation { font-size: 11px; color: #5f574c; }
 QLabel[overLimit="true"] { color: #8a4513; }
-QPushButton { background-color: #e2e2de; border: 1px solid #b8b8b2;
-    border-radius: 0px; padding: 7px 14px; }
-QPushButton:hover { background-color: #d4d4cf; }
-QPushButton:pressed { background-color: #c8c8c2; }
-QPushButton:checked { background-color: #d4d4cf;
+QPushButton { background-color: #e8e3d8; border: 1px solid #bdb3a1;
+    border-radius: 0px; padding: 8px 16px; }
+QPushButton:hover { background-color: #ddd6c8; }
+QPushButton:pressed { background-color: #cfc7b6; }
+QPushButton:checked { background-color: #ddd6c8;
     border-color: #8a4513; }
-QPushButton:disabled { color: #9a9a94; border-color: #d4d4cf; }
+QPushButton:disabled { color: #9c9484; border-color: #d5cebf; }
 QPushButton#export { background-color: #8a4513; border-color: #d97a2e;
-    color: #f2f2f0; font-weight: bold; }
+    color: #f7f3ec; }
 QPushButton#export:hover { background-color: #9a4c15; }
-QPushButton#export:disabled { background-color: #d8c8bb; color: #9a9a94; }
-QComboBox, QSpinBox, QLineEdit { background-color: #ffffff;
-    border: 1px solid #b8b8b2; border-radius: 0px; padding: 4px; }
-QDoubleSpinBox { background-color: #ffffff; border: 1px solid #b8b8b2;
+QPushButton#export:disabled { background-color: #e3ddd2; color: #9c9484; border-color: #d5cebf; }
+QComboBox, QSpinBox, QLineEdit { background-color: #fffdf9;
+    border: 1px solid #bdb3a1; border-radius: 0px; padding: 4px; }
+QDoubleSpinBox { background-color: #fffdf9; border: 1px solid #bdb3a1;
     border-radius: 0px; padding: 4px; }
 QComboBox::drop-down { border: none; }
-QSlider::groove:horizontal { height: 6px; background: #d4d4cf;
+QSlider::groove:horizontal { height: 6px; background: #ddd6c8;
     border-radius: 0px; }
 QSlider::handle:horizontal { width: 14px; height: 14px; margin: -4px 0;
     background: #8a4513; border-radius: 0px; }
-QScrollArea { background-color: #e9e9e6; background-image: url("__GRID_TILE_LIGHT__"); border: 1px solid #d4d4cf; }
-QListWidget { background-color: #ffffff; background-image: url("__GRID_TILE_LIGHT__"); border: 1px solid #d4d4cf; }
-QListWidget::item:selected { background-color: #d4d4cf; }
-QWidget#column { background-color: #f2f2f0; background-image: url("__GRID_TILE_LIGHT__"); }
+QScrollArea { background-color: #eee8dc; border: 1px solid #bdb3a1; }
+QScrollArea#canvas { background-color: #eee8dc; background-image: url("__GRID_TILE_LIGHT__"); border: 1px solid #bdb3a1; }
+QListWidget { background-color: #fffdf9; background-image: url("__GRID_TILE_LIGHT__"); border: 1px solid #bdb3a1; }
+QListWidget::item:selected { background-color: #e3dccf; }
+QWidget#column { background-color: #f4f1ec; }
 QWidget#section { background-color: transparent; }
 QWidget#sectionBody { background-color: transparent; }
-QSplitter::handle { background-color: #d4d4cf; }
-QStatusBar { background-color: #e9e9e6; color: #55555e; }
+QSplitter::handle { background-color: #bdb3a1; }
+QStatusBar { background-color: #eae4d8; color: #575046; }
 QLabel#activityDot { background-color: #8a4513; min-width: 10px; max-width: 10px; min-height: 10px; max-height: 10px; }
-QLabel#activityText { color: #55555e; }
+QLabel#activityText { color: #575046; }
 QPushButton#activityCancel { padding: 2px 8px; }
-QTabWidget::pane { border: 1px solid #d4d4cf; }
-QTabBar::tab { background-color: #e2e2de; border: 1px solid #d4d4cf;
+QTabWidget::pane { border: 1px solid #bdb3a1; }
+QTabBar::tab { background-color: #e8e3d8; border: 1px solid #bdb3a1;
     border-bottom: none; padding: 8px 16px; margin-right: 2px; }
-QTabBar::tab:hover { background-color: #d4d4cf; }
-QTabBar::tab:selected { background-color: #f2f2f0;
+QTabBar::tab:hover { background-color: #ddd6c8; }
+QTabBar::tab:selected { background-color: #f4f1ec;
     border-top: 3px solid #8a4513; }
-QMenuBar { background-color: #e9e9e6; color: #232329; }
-QMenuBar::item:selected { background-color: #d4d4cf; }
-QMenu { background-color: #ffffff; border: 1px solid #b8b8b2;
-    color: #232329; }
-QMenu::item:selected { background-color: #d4d4cf; }
-QToolTip { background-color: #ffffff; color: #232329;
-    border: 1px solid #b8b8b2; }
+QMenuBar { background-color: #eae4d8; color: #2a2521; }
+QMenuBar::item:selected { background-color: #ddd6c8; }
+QMenu { background-color: #fffdf9; border: 1px solid #bdb3a1;
+    color: #2a2521; }
+QMenu::item:selected { background-color: #e3dccf; }
+QToolTip { background-color: #fffdf9; color: #2a2521;
+    border: 1px solid #bdb3a1; }
 QCheckBox::indicator { width: 14px; height: 14px;
-    border: 1px solid #b8b8b2; background-color: #ffffff; }
+    border: 1px solid #bdb3a1; background-color: #fffdf9; }
 QCheckBox::indicator:checked { background-color: #8a4513;
     border-color: #8a4513; }
-QProgressBar { background-color: #ffffff; border: 1px solid #b8b8b2;
-    color: #232329; }
+QProgressBar { background-color: #fffdf9; border: 1px solid #bdb3a1;
+    color: #2a2521; }
 QProgressBar::chunk { background-color: #d97a2e; }
-QTextEdit { background-color: #ffffff; border: 1px solid #b8b8b2; }
+QTextEdit { background-color: #fffdf9; border: 1px solid #bdb3a1; }
 """.replace("__GRID_TILE_LIGHT__", _GRID_TILE_LIGHT)
 
 
 THEMES = {"dark": DARK_STYLESHEET, "light": LIGHT_STYLESHEET}
+
+
+# --------------------------------- the stepped pixel notch (unslop)
+#
+# The signature detail: selection — and only selection — is
+# marked by a small stair of three square accent blocks
+# stepping down from a corner, like pixels climbing a step.
+# It marks the selected tab (_PixelTabBar), the editor tool
+# in hand (_PixelButton, checked), and the Video strip's
+# current frame (a delegate in gui_video). QSS cannot paint
+# a stair, so the three surfaces paint it themselves in
+# their accent; the accent comes from the theme the window
+# applied, tracked here because a stylesheet color cannot
+# be read back from a widget.
+
+_THEME_NAME = "dark"
+NOTCH_ACCENTS = {"dark": "#e07020", "light": "#8a4513"}
+NOTCH_STEP = 4    # one block of the stair, in pixels
+
+
+def set_theme_name(name):
+    """Record which theme the window applied, so the
+    notch painters use its accent. Called by the window's
+    stylesheet hook; anything else (tests, harnesses) just
+    gets the dark default, the first-launch look."""
+    global _THEME_NAME
+    _THEME_NAME = "light" if name == "light" else "dark"
+
+
+def notch_accent():
+    """The current theme's accent color, for the notch."""
+    return QColor(NOTCH_ACCENTS[_THEME_NAME])
+
+
+def paint_pixel_notch(painter, x, y, color=None):
+    """Three accent blocks stepping down-right from (x, y):
+    the stair itself. One detail, one size, everywhere it
+    appears."""
+    if color is None:
+        color = notch_accent()
+    painter.save()
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(color)
+    for step in range(3):
+        painter.drawRect(x + step * NOTCH_STEP,
+                         y + step * NOTCH_STEP,
+                         NOTCH_STEP, NOTCH_STEP)
+    painter.restore()
+
+
+class _PixelTabBar(QTabBar):
+    """The tab bar with the stepped notch on the selected
+    tab: the accent bar the stylesheet draws along the top,
+    plus the stair at the tab's top-left corner, just under
+    the bar. Unselected tabs get nothing — the notch means
+    "you are here" and appears nowhere else."""
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        index = self.currentIndex()
+        if index < 0:
+            return
+        rect = self.tabRect(index)
+        painter = QPainter(self)
+        paint_pixel_notch(painter, rect.left() + 3,
+                          rect.top() + 5)
+        painter.end()
+
+
+class _PixelButton(QPushButton):
+    """A checkable button that wears the stepped notch
+    while it is the picked one (the editor tool in hand).
+    Painting only: clicks, checks, and tooltips behave
+    exactly as a plain QPushButton's."""
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if not self.isChecked():
+            return
+        painter = QPainter(self)
+        paint_pixel_notch(painter, 3, 3)
+        painter.end()
 
 
 # The Image tab's editor tools, in toolbar order (task 33 +
@@ -376,9 +461,9 @@ EDITOR_TOOLS = (
     ("eyedropper", "Eyedropper",
      "Pick the color under the cursor"),
     ("line", "Line",
-     "Draw a straight line — drag, then release"),
+     "Draw a straight line - drag, then release"),
     ("rectangle", "Rectangle",
-     "Draw a rectangle outline — drag, then release"),
+     "Draw a rectangle outline - drag, then release"),
     ("text", "Text",
      "Stamp a word or number: click where it goes"),
 )
@@ -391,16 +476,16 @@ EDITOR_TOOLS = (
 # fill, dial text on the dial — pinned in PieMenuTests.
 PIE_COLORS = {
     "dark": {
-        "slice": "#2e2e35", "slice_text": "#e8e6e3",
-        "hover": "#4a4a54", "accent": "#e07020",
-        "dial": "#1a1a1f", "dial_text": "#ffb066",
-        "border": "#55555e",
+        "slice": "#2b2823", "slice_text": "#ece7df",
+        "hover": "#423d35", "accent": "#e07020",
+        "dial": "#1b1917", "dial_text": "#ffb066",
+        "border": "#45403a",
     },
     "light": {
-        "slice": "#e2e2de", "slice_text": "#232329",
-        "hover": "#d4d4cf", "accent": "#8a4513",
-        "dial": "#e9e9e6", "dial_text": "#8a4513",
-        "border": "#b8b8b2",
+        "slice": "#e8e3d8", "slice_text": "#2a2521",
+        "hover": "#ddd6c8", "accent": "#8a4513",
+        "dial": "#eae4d8", "dial_text": "#8a4513",
+        "border": "#bdb3a1",
     },
 }
 
@@ -880,7 +965,12 @@ class _PieMenu(QWidget):
 # ------------------------------------------ micro-interactions (task 94)
 #
 # Small, cheap motion: feedback only, never decoration over
-# slowness. Every animation here is a transform on one
+# slowness. The unslop pass (2026-12-25) cut it back to the
+# two pieces that explain something: the press dip (a press
+# looks pressed) and the strip reorder settle (a dropped
+# frame lands). The finish pulse and the hover card lifts
+# were decoration over the result itself, so they are gone,
+# code and all. Every animation here is a transform on one
 # widget, runs at most 300 ms, and is interruptible: starting
 # a new one on a widget stops the one already running there,
 # from whatever value it had reached. Nothing loops, and no
@@ -892,12 +982,8 @@ class _PieMenu(QWidget):
 
 PRESS_SCALE = 0.97    # a pressed button dips to this size
 PRESS_MS = 150        # ... over this long, and back again
-LIFT_PX = 4           # a hovered card rises this many pixels
-LIFT_MS = 200         # ... over this long
 SETTLE_MS = 260       # a dropped strip frame springs to rest
 SETTLE_DY = 6.0       # ... starting this many pixels low
-PULSE_MS = 240        # the finish moment: one small pop
-PULSE_PEAK = 1.05     # ... growing to this size at its top
 
 
 class _MotionEffect(QGraphicsEffect):
@@ -911,8 +997,8 @@ class _MotionEffect(QGraphicsEffect):
     translate of 60 px plus a 0.5 scale changed zero
     pixels), while the same transform over sourcePixmap()
     renders for real. The bounding rect grows a margin on
-    every side so a pulse's overshoot is not clipped by the
-    effect's own frame.
+    every side so a dip's or settle's overshoot is not
+    clipped by the effect's own frame.
     """
 
     def __init__(self, parent=None):
@@ -973,9 +1059,6 @@ class _Motion(QObject):
       PRESS_MS and settles back on release. A hold stays
       dipped (the hold-to-compare button keeps its gesture;
       the dip is only its look).
-    - pulse: one small pop, the finish moment when a
-      generation or an export completes, and the picked
-      editor tool's morph (see pulse()).
     - settle: a frame dropped into a new strip position
       lands a few pixels low and springs back with an
       OutBack overshoot.
@@ -1056,36 +1139,28 @@ class _Motion(QObject):
 
     def release_dip(self, button):
         """A button came up: settle back to full size over
-        150 ms. A release with no dip running does nothing."""
+        150 ms. A release with no dip running does nothing.
+
+        The registry alone cannot decide that: a dip that
+        already finished leaves the registry but leaves the
+        effect on the button at PRESS_SCALE, so a slow press
+        (hold, then release) must still settle back. Until
+        the unslop pass the tool-pick pulse masked this for
+        the tool buttons by animating them back to rest on
+        every click; with the pulse gone the release has to
+        do it itself. So: no group running AND no dipped
+        effect means truly nothing to do; anything else
+        settles."""
         if button not in self._running:
-            return
+            effect = button.graphicsEffect()
+            if not (isinstance(effect, _MotionEffect)
+                    and (effect.scale != 1.0
+                         or effect.dy != 0.0)):
+                return
         effect = self._effect_for(button)
         self._start(button, [self._animate(
             effect, b"scale", effect.scale, 1.0,
             PRESS_MS, QEasingCurve.Type.OutCubic)])
-
-    def pulse(self, widget, peak=PULSE_PEAK, duration=PULSE_MS):
-        """One small pop: grow to the peak and settle back to
-        rest, all inside a quarter second.
-
-        Two callers: the finish moment (a generation or an
-        export completed: the result surface pops once,
-        quietly: no popup, no sound, no focus change) and
-        picking an editor tool. The task text pairs the tool
-        buttons with panels to morph into, but the tools have
-        no panels: the row sits over the color strip and the
-        canvas, both always on screen. The honest morph is
-        the picked button itself: it pops as it becomes the
-        tool in hand.
-        """
-        effect = self._effect_for(widget)
-        animation = QPropertyAnimation(effect, b"scale")
-        animation.setKeyValueAt(0.0, effect.scale)
-        animation.setKeyValueAt(0.4, peak)
-        animation.setKeyValueAt(1.0, 1.0)
-        animation.setDuration(duration)
-        animation.setEasingCurve(QEasingCurve.Type.OutCubic)
-        self._start(widget, [animation])
 
     def settle(self, widget):
         """A dropped reorder lands: the widget starts a few
@@ -1108,6 +1183,21 @@ class _Motion(QObject):
         right press is the pie menu's, not a dip.
         """
         kind = event.type()
+        if isinstance(watched, QAbstractButton):
+            # Another window's controller owns its buttons.
+            # Two controllers on one button share its effect:
+            # the first to finish takes the effect off and the
+            # second's group then never finishes, leaving the
+            # button in the registry forever. Until the unslop
+            # pass the tool-pick pulse masked this by replacing
+            # the registry entry on every click; with the pulse
+            # gone each controller minds its own window. A
+            # button whose window has no controller of its own
+            # (a dialog's button) is still dipped, as before.
+            owner_motion = getattr(watched.window(), "_motion",
+                                   None)
+            if owner_motion is not None and owner_motion is not self:
+                return False
         if kind == QEvent.Type.MouseButtonPress:
             if (event.button() == Qt.MouseButton.LeftButton
                     and isinstance(watched, QAbstractButton)
@@ -1129,145 +1219,6 @@ class _Motion(QObject):
                         self.press_dip(watched)
                 else:
                     self.release_dip(watched)
-        return False
-
-
-class _LiftDelegate(QStyledItemDelegate):
-    """Paints the hovered card a few pixels higher (task 94).
-
-    Only the painting moves: the item's rect, its hit
-    testing, and its clicks are exactly where they were, so
-    the lift can never change what a click lands on.
-    """
-
-    def __init__(self, lift):
-        super().__init__(lift)
-        self._lift = lift
-
-    def paint(self, painter, option, index):
-        lift = self._lift
-        if (lift.progress > 0.0
-                and index == lift.hover_index):
-            option = QStyleOptionViewItem(option)
-            option.rect.translate(
-                0, -round(LIFT_PX * lift.progress))
-        super().paint(painter, option, index)
-
-
-class _CardLift(QObject):
-    """Hover lift for a thumbnail grid's cards (task 94).
-
-    The app's cards are QListWidget entries: the Library
-    grid and the Prompt tab's candidate strip. Entries are
-    painted, not widgets, so the lift lives in the delegate:
-    this driver tracks the hovered entry and animates a 0..1
-    progress over 200 ms, and the delegate paints that entry
-    up to 4 px higher. Moving to another card settles the
-    old one at once (it is no longer under the mouse) and
-    starts the new one's lift; leaving the grid settles the
-    card back down. Only the hovered entry's rect repaints,
-    and only while the 200 ms runs.
-    """
-
-    def __init__(self, list_widget):
-        super().__init__(list_widget)
-        self._list = list_widget
-        self._hover = None    # QPersistentModelIndex or None
-        self._progress = 0.0
-        self._anim = QPropertyAnimation(self, b"progress", self)
-        self._anim.setDuration(LIFT_MS)
-        self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-        self._anim.finished.connect(self._on_anim_finished)
-        list_widget.setMouseTracking(True)
-        list_widget.viewport().setMouseTracking(True)
-        list_widget.setItemDelegate(_LiftDelegate(self))
-        list_widget.itemEntered.connect(self._on_item_entered)
-        list_widget.viewport().installEventFilter(self)
-        model = list_widget.model()
-        model.modelReset.connect(self._reset)
-        model.rowsRemoved.connect(self._reset)
-        model.rowsMoved.connect(self._reset)
-
-    def get_progress(self):
-        return self._progress
-
-    def set_progress(self, value):
-        self._progress = float(value)
-        self._repaint_hover()
-
-    progress = Property(float, get_progress, set_progress)
-
-    @property
-    def hover_index(self):
-        """The hovered entry's index, or None."""
-        if self._hover is None:
-            return None
-        index = QModelIndex(self._hover)
-        return index if index.isValid() else None
-
-    def _repaint_hover(self):
-        index = self.hover_index
-        if index is None:
-            return
-        rect = self._list.visualRect(index)
-        self._list.viewport().update(
-            rect.adjusted(0, -LIFT_PX - 1, 0, 1))
-
-    def _on_item_entered(self, item):
-        index = QPersistentModelIndex(
-            self._list.indexFromItem(item))
-        if self._hover is not None and index == self._hover:
-            return
-        old = self.hover_index
-        self._anim.stop()
-        self._progress = 0.0
-        if old is not None:
-            rect = self._list.visualRect(old)
-            self._list.viewport().update(
-                rect.adjusted(0, -LIFT_PX - 1, 0, 1))
-        self._hover = index
-        self._anim.setStartValue(0.0)
-        self._anim.setEndValue(1.0)
-        self._anim.start()
-
-    def _settle(self):
-        if self._hover is None or self._progress == 0.0:
-            return
-        self._anim.stop()
-        self._anim.setStartValue(self._progress)
-        self._anim.setEndValue(0.0)
-        self._anim.start()
-
-    def _on_anim_finished(self):
-        if self._progress == 0.0:
-            self._hover = None
-
-    def _reset(self, *_args):
-        """The entries changed under the hover (a rebuild, a
-        removal): the hovered entry may be a different card
-        now, so the lift clears rather than lifting a stranger."""
-        self._anim.stop()
-        self._progress = 0.0
-        self._hover = None
-        try:
-            self._list.viewport().update()
-        except RuntimeError:
-            # The model can fire while the list itself is
-            # being destroyed (its items are cleared first);
-            # there is nothing left to repaint then.
-            pass
-
-    def eventFilter(self, watched, event):
-        if event.type() == QEvent.Type.Leave:
-            self._settle()
-        elif event.type() == QEvent.Type.MouseMove:
-            # Empty grid space settles the card too:
-            # itemEntered only ever fires for items, so
-            # drifting off a card onto blank space would
-            # otherwise leave it lifted.
-            if self._list.itemAt(
-                    event.position().toPoint()) is None:
-                self._settle()
         return False
 
 
@@ -2071,7 +2022,7 @@ class SheetSplitDialog(QDialog):
         meta_row = QHBoxLayout()
         self.meta_edit = QLineEdit()
         self.meta_edit.setToolTip(
-            "The sheet's metadata JSON — filled in automatically "
+            "The sheet's metadata JSON - filled in automatically "
             "when one sits next to the sheet; clear it to split "
             "as a grid instead")
         self.meta_edit.editingFinished.connect(self._refresh)
@@ -2097,7 +2048,7 @@ class SheetSplitDialog(QDialog):
         layout.addWidget(self._section("Grid"))
         grid_note = QLabel(
             "For a sheet with no metadata: give the frame size, "
-            "or the number of columns and rows — either pair "
+            "or the number of columns and rows - either pair "
             "splits the grid.")
         grid_note.setWordWrap(True)
         layout.addWidget(grid_note)
@@ -2108,7 +2059,7 @@ class SheetSplitDialog(QDialog):
         self.frame_w_spin.setSuffix(" px")
         self.frame_w_spin.setSpecialValueText("not set")
         self.frame_w_spin.setToolTip(
-            "Width of one frame in pixels — 0 means not given")
+            "Width of one frame in pixels - 0 means not given")
         self.frame_w_spin.valueChanged.connect(self._refresh)
         frame_row.addWidget(self.frame_w_spin)
         frame_row.addWidget(QLabel("Frame height"))
@@ -2117,7 +2068,7 @@ class SheetSplitDialog(QDialog):
         self.frame_h_spin.setSuffix(" px")
         self.frame_h_spin.setSpecialValueText("not set")
         self.frame_h_spin.setToolTip(
-            "Height of one frame in pixels — 0 means not given")
+            "Height of one frame in pixels - 0 means not given")
         self.frame_h_spin.valueChanged.connect(self._refresh)
         frame_row.addWidget(self.frame_h_spin)
         layout.addLayout(frame_row)
@@ -2127,7 +2078,7 @@ class SheetSplitDialog(QDialog):
         self.cols_spin.setRange(0, 4096)
         self.cols_spin.setSpecialValueText("not set")
         self.cols_spin.setToolTip(
-            "Columns in the grid — 0 means not given")
+            "Columns in the grid - 0 means not given")
         self.cols_spin.valueChanged.connect(self._refresh)
         count_row.addWidget(self.cols_spin)
         count_row.addWidget(QLabel("Rows"))
@@ -2135,7 +2086,7 @@ class SheetSplitDialog(QDialog):
         self.rows_spin.setRange(0, 4096)
         self.rows_spin.setSpecialValueText("not set")
         self.rows_spin.setToolTip(
-            "Rows in the grid — 0 means not given")
+            "Rows in the grid - 0 means not given")
         self.rows_spin.valueChanged.connect(self._refresh)
         count_row.addWidget(self.rows_spin)
         layout.addLayout(count_row)
@@ -2287,7 +2238,7 @@ class SheetSplitDialog(QDialog):
                     or sheet.height() != metadata["sheet_height"]):
                 self.info_label.setText(
                     "The sheet image is %d x %d but its metadata "
-                    "says %d x %d — this PNG and JSON are not a "
+                    "says %d x %d - this PNG and JSON are not a "
                     "pair" % (sheet.width(), sheet.height(),
                               metadata["sheet_width"],
                               metadata["sheet_height"]))
@@ -2313,7 +2264,7 @@ class SheetSplitDialog(QDialog):
         # blank until a pair of numbers is given, the problem
         # named when the grid does not divide the sheet.
         self.info_label.setText(
-            "Sheet: %d x %d, no metadata — split as a grid."
+            "Sheet: %d x %d, no metadata - split as a grid."
             % (sheet.width(), sheet.height()))
         self._set_grid_enabled(True)
         values = self._grid_values()
@@ -3715,7 +3666,7 @@ class PaletteEditorDialog(QDialog):
         hex_row.addWidget(QLabel("Hex"))
         self.hex_edit = QLineEdit()
         self.hex_edit.setToolTip(
-            "The picked color as a hex value — type a new one "
+            "The picked color as a hex value - type a new one "
             "and press Set")
         self.hex_edit.setPlaceholderText("#rrggbb")
         hex_row.addWidget(self.hex_edit, 1)
@@ -3769,7 +3720,7 @@ class PaletteEditorDialog(QDialog):
                 label = PALETTE_LABELS.get(name, name) if builtin \
                     else name
                 item = QListWidgetItem(
-                    "%s — %d %s" % (
+                    "%s - %d %s" % (
                         label, len(colors),
                         "color" if len(colors) == 1 else "colors"))
                 item.setData(Qt.ItemDataRole.UserRole,
@@ -3973,7 +3924,7 @@ class PaletteEditorDialog(QDialog):
             label = PALETTE_LABELS.get(name, name) if builtin \
                 else name
             self.start_from_combo.addItem(
-                "%s — %d %s" % (
+                "%s - %d %s" % (
                     label, len(colors),
                     "color" if len(colors) == 1 else "colors"),
                 ("builtin" if builtin else "user", name))
@@ -4070,7 +4021,7 @@ class PaletteEditorDialog(QDialog):
         rgb = _parse_hex_color(self.hex_edit.text())
         if rgb is None:
             gui_module.warn_dialog(self, "Not a color",
-                        "%r is not a hex color — use #rrggbb"
+                        "%r is not a hex color - use #rrggbb"
                         % self.hex_edit.text().strip())
             return
         self._editing["colors"][row] = rgb

@@ -5,10 +5,26 @@ One of the MainWindow mixins (task 58).
 
 from PySide6.QtCore import QEventLoop, QSize, Qt
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QSlider, QSpinBox, QSplitter, QVBoxLayout, QWidget)
+from PySide6.QtGui import QPainter
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QSlider, QSpinBox, QSplitter, QStyleOptionViewItem, QStyledItemDelegate, QVBoxLayout, QWidget)
 from .atlas import DEFAULT_PADDING, write_atlas
 from .engine_export import FORMAT_INFO
-from .gui_shared import (CollapsibleSection, EngineExportDialog, MAX_CUSTOM_SIZE, SIZE_PRESETS, STRIP_THUMB, SheetSplitDialog, SpritesheetDialog, TagDialog, VIDEO_DEBOUNCE_MS, VideoWorker, _KeepDropCommand, dimmed_pixmap, gui_module, thumb_pixmap, video_filter)
+from .gui_shared import (CollapsibleSection, EngineExportDialog, MAX_CUSTOM_SIZE, SIZE_PRESETS, STRIP_THUMB, SheetSplitDialog, SpritesheetDialog, TagDialog, VIDEO_DEBOUNCE_MS, VideoWorker, _KeepDropCommand, dimmed_pixmap, gui_module, paint_pixel_notch, thumb_pixmap, video_filter)
+
+
+class _CurrentFrameDelegate(QStyledItemDelegate):
+    """The frame strip's delegate (unslop pass): the strip
+    paints exactly as before, plus the stepped pixel notch
+    on the strip's current frame — the one the preview is
+    showing. Selection, checks, and clicks are untouched;
+    this only adds the stair to one item's corner."""
+
+    def paint(self, painter, option, index):
+        super().paint(painter, option, index)
+        view = option.widget
+        if view is not None and index == view.currentIndex():
+            paint_pixel_notch(painter, option.rect.left() + 2,
+                              option.rect.top() + 2)
 from pathlib import Path
 from .pixelize import (MAX_COLORS, MIN_COLORS, PixelForgeError, plural)
 from .presets import SHEET_COLS_VALUES
@@ -35,7 +51,7 @@ class VideoTabMixin:
 
         # ------------------------------------------------ controls
         # No fixed width here: the column lives in a scroll
-        # area (see _scrollable_column), which sets the 268 px
+        # area (see _scrollable_column), which sets the 280 px
         # width and lets the window shrink below the column's
         # height.
         controls = QWidget()
@@ -65,7 +81,7 @@ class VideoTabMixin:
 
         self.video_split_btn = QPushButton("Split spritesheet")
         self.video_split_btn.setToolTip(
-            "Split a spritesheet PNG back into frames — with "
+            "Split a spritesheet PNG back into frames - with "
             "its metadata, or as a grid")
         self.video_split_btn.clicked.connect(
             self._on_split_spritesheet)
@@ -328,7 +344,7 @@ class VideoTabMixin:
         self.sheet_fps_spin.setRange(1, 30)
         self.sheet_fps_spin.setValue(DEFAULT_FPS)
         self.sheet_fps_spin.setToolTip(
-            "Sheet speed — sets every frame to this speed")
+            "Sheet speed - sets every frame to this speed")
         self.sheet_fps_spin.valueChanged.connect(
             self._on_sheet_fps_changed)
         self.sheet_fps_spin.valueChanged.connect(
@@ -350,7 +366,7 @@ class VideoTabMixin:
         sheet_pack_row.addWidget(QLabel("Packing"))
         self.sheet_pack_combo = QComboBox()
         self.sheet_pack_combo.setToolTip(
-            "How the frames are packed — Grid lays same-size "
+            "How the frames are packed - Grid lays same-size "
             "frames in rows, MaxRects packs mixed sizes tight")
         self.sheet_pack_combo.addItem("Grid", "grid")
         self.sheet_pack_combo.addItem("MaxRects", "maxrects")
@@ -366,7 +382,7 @@ class VideoTabMixin:
         self.sheet_trim_check = QCheckBox("Trim transparent borders")
         self.sheet_trim_check.setToolTip(
             "Cut transparent borders off each frame before "
-            "packing — the cut is recorded in the metadata")
+            "packing - the cut is recorded in the metadata")
         self.sheet_trim_check.setEnabled(False)
         body.addWidget(self.sheet_trim_check)
         body.addWidget(self._explain(
@@ -381,7 +397,7 @@ class VideoTabMixin:
         self.sheet_atlas_padding_spin.setSuffix(" px")
         self.sheet_atlas_padding_spin.setToolTip(
             "Empty ring kept around every sprite in a MaxRects "
-            "atlas — the gap between two sprites is twice this")
+            "atlas - the gap between two sprites is twice this")
         self.sheet_atlas_padding_spin.setEnabled(False)
         sheet_atlas_padding_row.addWidget(
             self.sheet_atlas_padding_spin)
@@ -399,7 +415,7 @@ class VideoTabMixin:
         self.sheet_extrude_spin.setSuffix(" px")
         self.sheet_extrude_spin.setToolTip(
             "Repeat each sprite's edge pixels outward into the "
-            "padding — stops bleeding when the atlas is scaled")
+            "padding - stops bleeding when the atlas is scaled")
         self.sheet_extrude_spin.setEnabled(False)
         sheet_extrude_row.addWidget(self.sheet_extrude_spin)
         body.addLayout(sheet_extrude_row)
@@ -422,7 +438,7 @@ class VideoTabMixin:
         body.addWidget(self._section("Animation tags"))
         self.video_tag_list = QListWidget()
         self.video_tag_list.setToolTip(
-            "Named frame ranges — pick one to play it or export "
+            "Named frame ranges - pick one to play it or export "
             "it as a GIF")
         self.video_tag_list.setMaximumHeight(96)
         self.video_tag_list.itemSelectionChanged.connect(
@@ -493,7 +509,7 @@ class VideoTabMixin:
         self.video_gif_btn = QPushButton("Export GIF")
         self.video_gif_btn.setObjectName("export")
         self.video_gif_btn.setToolTip(
-            "Export the animation as a GIF — the picked tag, or "
+            "Export the animation as a GIF - the picked tag, or "
             "all kept frames when no tag is picked")
         self.video_gif_btn.setEnabled(False)
         self.video_gif_btn.clicked.connect(self._on_export_gif)
@@ -502,7 +518,7 @@ class VideoTabMixin:
         self.engine_export_btn = QPushButton("Export for engine")
         self.engine_export_btn.setObjectName("export")
         self.engine_export_btn.setToolTip(
-            "Export the kept frames in a game engine's format — "
+            "Export the kept frames in a game engine's format - "
             "Aseprite, TexturePacker, Godot, Unity, GameMaker, "
             "Phaser, or Pixi")
         self.engine_export_btn.setEnabled(False)
@@ -557,6 +573,8 @@ class VideoTabMixin:
             Qt.AlignmentFlag.AlignCenter)
         self.video_preview_label.setWordWrap(True)
         self.video_preview_scroll = QScrollArea()
+        # A work surface: the grid lives here (unslop pass).
+        self.video_preview_scroll.setObjectName("canvas")
         self.video_preview_scroll.setWidgetResizable(True)
         self.video_preview_scroll.setWidget(self.video_preview_label)
         preview_layout.addWidget(self.video_preview_scroll, 1)
@@ -585,7 +603,7 @@ class VideoTabMixin:
         self.video_play_fps_spin.setRange(1, 30)
         self.video_play_fps_spin.setValue(DEFAULT_FPS)
         self.video_play_fps_spin.setToolTip(
-            "Playback speed — sets every frame to this speed")
+            "Playback speed - sets every frame to this speed")
         self.video_play_fps_spin.valueChanged.connect(
             self._on_play_fps_changed)
         self.video_play_fps_spin.valueChanged.connect(
@@ -604,7 +622,7 @@ class VideoTabMixin:
         self.video_duration_spin.setRange(10, 5000)
         self.video_duration_spin.setSuffix(" ms")
         self.video_duration_spin.setToolTip(
-            "How long the current frame shows — a long duration "
+            "How long the current frame shows - a long duration "
             "holds the frame")
         self.video_duration_spin.setEnabled(False)
         self.video_duration_spin.valueChanged.connect(
@@ -633,7 +651,7 @@ class VideoTabMixin:
         strip_layout.setContentsMargins(0, 0, 0, 0)
         strip_head = QHBoxLayout()
         strip_head.addWidget(self._section(
-            "Frames — uncheck to drop"))
+            "Frames"))
         strip_head.addStretch(1)
         self.video_keep_all_btn = QPushButton("Keep all")
         self.video_keep_all_btn.setToolTip("Keep every frame")
@@ -676,7 +694,7 @@ class VideoTabMixin:
         strip_layout.addWidget(self.video_scrub_hint)
         self.video_strip = QListWidget()
         self.video_strip.setToolTip(
-            "Frames — hover one to peek at it, click or "
+            "Frames - hover one to peek at it, click or "
             "double-click to jump to it, uncheck to drop it, "
             "drag to reorder")
         self.video_strip.setIconSize(
@@ -718,10 +736,14 @@ class VideoTabMixin:
             self._on_strip_selection_changed)
         self.video_strip.model().rowsMoved.connect(
             self._on_strip_reordered)
+        # The current frame wears the stepped notch (unslop
+        # signature), painted by the strip's delegate.
+        self.video_strip.setItemDelegate(
+            _CurrentFrameDelegate(self.video_strip))
         strip_layout.addWidget(self.video_strip, 1)
         right.addWidget(strip_pane)
 
-        right.setSizes([380, 220])
+        right.setSizes([420, 180])
         main_layout.addWidget(right, 1)
         return root
 
@@ -952,7 +974,7 @@ class VideoTabMixin:
             answer = QMessageBox.question(
                 self, "Extract %s?" % plural(estimate, "frame"),
                 "About %s would be extracted as PNG files. That "
-                "is a lot of files — lower the fps, keep every "
+                "is a lot of files - lower the fps, keep every "
                 "Nth frame, or shorten the range to extract "
                 "fewer. Extract them anyway?"
                 % plural(estimate, "frame"),
@@ -1205,10 +1227,6 @@ class VideoTabMixin:
             self._autosave_video_restored = False
             self.statusBar().showMessage(
                 "Brought back your video work from last time.")
-        # The finish moment (task 94): the run landed, so the
-        # preview pops once. The superseded path returned
-        # early above and never reaches this.
-        self._motion.pulse(self.video_preview_label)
 
 
     def _show_drop_summary(self):
@@ -1222,7 +1240,7 @@ class VideoTabMixin:
         current = self.statusBar().currentMessage()
         if current:
             self.statusBar().showMessage(
-                "%s — %s" % (current, self._drop_summary))
+                "%s - %s" % (current, self._drop_summary))
         else:
             self.statusBar().showMessage(self._drop_summary)
         self._drop_summary = None
@@ -1546,7 +1564,7 @@ class VideoTabMixin:
     def _video_tag_label(self, tag):
         """How a tag reads in the list — 1-based, what the strip
         shows ("walk — frames 1–4")."""
-        return "%s — frames %d–%d" % (tag["name"], tag["from"] + 1,
+        return "%s - frames %d-%d" % (tag["name"], tag["from"] + 1,
                                      tag["to"] + 1)
 
 
@@ -1674,7 +1692,7 @@ class VideoTabMixin:
             self._refresh_video_tag_list()
             if dropped:
                 self.statusBar().showMessage(
-                    "Dropped %s — no frames left in its range"
+                    "Dropped %s - no frames left in its range"
                     % ", ".join(tag["name"] for tag in dropped))
 
 
@@ -2050,8 +2068,6 @@ class VideoTabMixin:
         self._activity_finish("export")
         self.statusBar().showMessage(
             "Exported %d frames to %s" % (len(kept), out.name))
-        # The finish moment (task 94): the files are written.
-        self._motion.pulse(self.video_preview_label)
         return True
 
 
@@ -2208,7 +2224,6 @@ class VideoTabMixin:
                 % (plural(len(metadata["sheets"]), "sheet"),
                    plural(len(kept), "frame"),
                    (", %d deduped" % deduped) if deduped else ""))
-            self._motion.pulse(self.video_preview_label)
             return True
         try:
             metadata = write_sheet(images, names, str(path),
@@ -2225,7 +2240,6 @@ class VideoTabMixin:
             "Exported spritesheet: %d frames, %d x %d grid, %s"
             % (len(kept), metadata["columns"], metadata["rows"],
                path.name))
-        self._motion.pulse(self.video_preview_label)
         return True
 
 
@@ -2305,7 +2319,6 @@ class VideoTabMixin:
         self._activity_finish("export")
         self.statusBar().showMessage(
             "Exported GIF: %d frames, %s" % (len(kept), out.name))
-        self._motion.pulse(self.video_preview_label)
         return True
 
 
@@ -2345,5 +2358,3 @@ class VideoTabMixin:
             "Exported %s: %s" % (FORMAT_INFO[key][0],
                                  " + ".join(p.name for p in files)))
         self._remember_export_dir(Path(files[0]).parent)
-        # The finish moment (task 94): the export landed.
-        self._motion.pulse(self.video_preview_label)

@@ -6,7 +6,7 @@ One of the MainWindow mixins (task 58).
 from PySide6.QtCore import QSize, QUrl, Qt
 from PySide6.QtGui import QDesktopServices, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QProgressBar, QPushButton, QScrollArea, QSlider, QSpinBox, QSplitter, QVBoxLayout, QWidget)
-from .gui_shared import (MAX_CUSTOM_SIZE, ORIGINAL_FIT, PromptWorker, SIZE_PRESETS, STRIP_THUMB, _CardLift, gui_module, thumb_pixmap)
+from .gui_shared import (MAX_CUSTOM_SIZE, ORIGINAL_FIT, PromptWorker, SIZE_PRESETS, STRIP_THUMB, gui_module, thumb_pixmap)
 from .history import (batches_dir, load_history, record_batch, record_prompt, save_history)
 from .imagegen import (DEFAULT_COUNT, DEFAULT_NEGATIVE, DEFAULT_SIZE, GENERATION_MIN_RAM_BYTES, LCM_CFG, LCM_STEPS, MAX_PROMPT_LEN, MODEL_FILENAME, MODEL_URL, NEGATIVE_PRESETS, engine_status, find_model, format_bytes, is_pinned_model, load_batch, new_batch, require_engine, require_model, set_keeper, validate_prompt)
 from pathlib import Path
@@ -32,7 +32,7 @@ class PromptTabMixin:
 
         # ------------------------------------------------ controls
         # No fixed width here: the column lives in a scroll
-        # area (see _scrollable_column), which sets the 268 px
+        # area (see _scrollable_column), which sets the 280 px
         # width and lets the window shrink below the column's
         # height.
         controls = QWidget()
@@ -63,7 +63,7 @@ class PromptTabMixin:
         self.prompt_counter_label.setAlignment(
             Qt.AlignmentFlag.AlignRight)
         self.prompt_counter_label.setToolTip(
-            "Prompt length — the limit is %d characters"
+            "Prompt length - the limit is %d characters"
             % MAX_PROMPT_LEN)
         self.prompt_edit.textChanged.connect(
             self._on_prompt_text_changed)
@@ -75,7 +75,7 @@ class PromptTabMixin:
         form.addWidget(QLabel("Prompt history"))
         self.prompt_history_combo = QComboBox()
         self.prompt_history_combo.setToolTip(
-            "Past prompts — pick one to reuse it")
+            "Past prompts - pick one to reuse it")
         self.prompt_history_combo.currentIndexChanged.connect(
             self._on_prompt_history_picked)
         form.addWidget(self.prompt_history_combo)
@@ -219,7 +219,7 @@ class PromptTabMixin:
         self.prompt_history_list.setHorizontalScrollBarPolicy(
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.prompt_history_list.setToolTip(
-            "Past generations — click one to reopen it")
+            "Past generations - click one to reopen it")
         self.prompt_history_list.itemClicked.connect(
             self._on_prompt_history_clicked)
         form.addWidget(self.prompt_history_list)
@@ -352,6 +352,8 @@ class PromptTabMixin:
             Qt.AlignmentFlag.AlignCenter)
         self.prompt_before_label.setWordWrap(True)
         keeper_scroll = QScrollArea()
+        # A work surface: the grid lives here (unslop pass).
+        keeper_scroll.setObjectName("canvas")
         keeper_scroll.setWidgetResizable(True)
         keeper_scroll.setWidget(self.prompt_before_label)
         keeper_layout.addWidget(keeper_scroll)
@@ -372,21 +374,23 @@ class PromptTabMixin:
             Qt.AlignmentFlag.AlignCenter)
         self.prompt_after_label.setWordWrap(True)
         self.prompt_pixel_scroll = QScrollArea()
+        # A work surface: the grid lives here (unslop pass).
+        self.prompt_pixel_scroll.setObjectName("canvas")
         self.prompt_pixel_scroll.setWidgetResizable(True)
         self.prompt_pixel_scroll.setWidget(self.prompt_after_label)
         pixel_layout.addWidget(self.prompt_pixel_scroll)
         previews.addWidget(pixel_pane)
-        previews.setSizes([500, 500])
+        previews.setSizes([440, 560])
         right.addWidget(previews)
 
         strip_pane = QWidget()
         strip_layout = QVBoxLayout(strip_pane)
         strip_layout.setContentsMargins(0, 0, 0, 0)
         strip_layout.addWidget(self._section(
-            "Candidates — click one to keep it"))
+            "Candidates"))
         self.prompt_strip = QListWidget()
         self.prompt_strip.setToolTip(
-            "Candidates — click one to keep it")
+            "Candidates - click one to keep it")
         self.prompt_strip.setIconSize(QSize(STRIP_THUMB, STRIP_THUMB))
         self.prompt_strip.setFlow(QListWidget.Flow.LeftToRight)
         self.prompt_strip.setWrapping(True)
@@ -394,14 +398,10 @@ class PromptTabMixin:
         self.prompt_strip.setMovement(QListWidget.Movement.Static)
         self.prompt_strip.itemClicked.connect(
             self._on_prompt_strip_clicked)
-        # Card hover lift (task 94): the candidates are cards;
-        # the hovered one rises 4 px. Painting only: clicks
-        # land exactly as before.
-        self.prompt_lift = _CardLift(self.prompt_strip)
         strip_layout.addWidget(self.prompt_strip, 1)
         right.addWidget(strip_pane)
 
-        right.setSizes([380, 220])
+        right.setSizes([420, 180])
         main_layout.addWidget(right, 1)
         return root
 
@@ -416,7 +416,7 @@ class PromptTabMixin:
         if status["engine"] is not None:
             engine_line = "Engine: found at %s" % status["engine"]
         else:
-            engine_line = ("Engine: missing — tick Install the image "
+            engine_line = ("Engine: missing - tick Install the image "
                            "engine in the installer, or run "
                            "./install.sh --with-image-engine")
         if status["model"] is not None:
@@ -429,7 +429,7 @@ class PromptTabMixin:
                 # wrong model used to be used without a word
                 # (review B15). Name the file and flag it when it
                 # is not the pinned one.
-                model_line = ("Model: found at %s — not the pinned "
+                model_line = ("Model: found at %s - not the pinned "
                               "LCM file (%s)" % (model, MODEL_FILENAME))
         else:
             # Both model homes, shared home first: find_model checks
@@ -439,7 +439,7 @@ class PromptTabMixin:
             # (review B13). The label wraps and _fit_prompt_status_
             # label() sizes it from its own heightForWidth, so the
             # longer line needs no layout change.
-            model_line = ("Model: missing — download "
+            model_line = ("Model: missing - download "
                           "LCM_Dreamshaper_v7-f16.gguf (about 2.1 GB) "
                           "into ~/design-shell-models/ or "
                           "~/pixel-forge-models/")
@@ -496,7 +496,7 @@ class PromptTabMixin:
         answer = QMessageBox.question(
             self, "Generate a new batch?",
             "Generate a new batch? The current %s will be replaced "
-            "in this tab — the batch stays in History." % lost,
+            "in this tab - the batch stays in History." % lost,
             QMessageBox.StandardButton.Yes
             | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No)
@@ -516,7 +516,7 @@ class PromptTabMixin:
         self.prompt_info_label.setText("Generating…")
         self._update_prompt_seed_label()
         self.statusBar().showMessage(
-            "Generating 3 candidates — this takes a few minutes on "
+            "Generating 3 candidates - this takes a few minutes on "
             "CPU. The window stays usable.")
 
 
@@ -526,7 +526,7 @@ class PromptTabMixin:
         and the elapsed-time clock in the running state."""
         self.prompt_progress.setRange(0, total)
         self.prompt_progress.setValue(0)
-        self.prompt_progress.setFormat("Generating… %v of %m — 0:00")
+        self.prompt_progress.setFormat("Generating… %v of %m - 0:00")
         self.prompt_generate_btn.setEnabled(False)
         self.prompt_regen_one_btn.setEnabled(False)
         self.prompt_more_like_btn.setEnabled(False)
@@ -579,7 +579,7 @@ class PromptTabMixin:
         answer = QMessageBox.question(
             self, "Low memory?",
             "Only %s of memory is free, and the image model needs "
-            "about 2.1 GB — generation may be slow or fail. "
+            "about 2.1 GB - generation may be slow or fail. "
             "Generate anyway?" % format_bytes(available),
             QMessageBox.StandardButton.Yes
             | QMessageBox.StandardButton.No,
@@ -638,7 +638,7 @@ class PromptTabMixin:
             self.prompt_worker.cancel()
             self.prompt_cancel_btn.setEnabled(False)
             self.statusBar().showMessage(
-                "Cancelling — stopping the engine…")
+                "Cancelling - stopping the engine…")
 
 
     def _prompt_elapsed_text(self):
@@ -658,7 +658,7 @@ class PromptTabMixin:
             # literally, so the elapsed time is concatenated, not
             # %-formatted (Python's % chokes on %v).
             self.prompt_progress.setFormat(
-                "Generating… %v of %m — "
+                "Generating… %v of %m - "
                 + self._prompt_elapsed_text())
 
 
@@ -671,7 +671,7 @@ class PromptTabMixin:
             return
         self.prompt_progress.setValue(done)
         self.prompt_progress.setFormat(
-            "Generating… %v of %m — "
+            "Generating… %v of %m - "
             + self._prompt_elapsed_text())
         self._activity_update(
             "prompt",
@@ -683,7 +683,7 @@ class PromptTabMixin:
             # handler reloads the batch.
             return
         self.statusBar().showMessage(
-            "Generated %d of %d candidates — %s"
+            "Generated %d of %d candidates - %s"
             % (done, total, self._prompt_elapsed_text()))
         if record["status"] == "pending":
             self.prompt_candidates.append(record)
@@ -714,25 +714,20 @@ class PromptTabMixin:
                   if c["status"] == "failed"]
         if self.prompt_candidates:
             self._pick_prompt_keeper(self.prompt_candidates[0]["file"])
-            message = ("%s ready — click one to keep it (took %s)"
+            message = ("%s ready - click one to keep it (took %s)"
                        % (plural(len(self.prompt_candidates),
                                  "candidate"), took))
             if failed:
                 message += " (%d failed)" % len(failed)
             self.statusBar().showMessage(message)
             self._record_current_batch()
-            # The finish moment (task 94): generation landed.
-            # The all-failed path below warns instead and
-            # never reaches this; cancel and failure have
-            # their own handlers and never pulse.
-            self._motion.pulse(self.prompt_after_label)
         else:
             self.prompt_info_label.setText("No candidates generated")
             detail = failed[0].get("error", "") if failed else ""
             gui_module.warn_dialog(
                 self, "Generation failed",
                 "all %d candidates failed%s"
-                % (len(failed), (" — " + detail) if detail else ""))
+                % (len(failed), (" - " + detail) if detail else ""))
             self.statusBar().showMessage("Generation failed")
         self._update_prompt_iter_buttons()
 
@@ -751,8 +746,6 @@ class PromptTabMixin:
         self.statusBar().showMessage(
             "Regenerated %s (took %s)" % (target or "candidate", took))
         self._update_prompt_iter_buttons()
-        # The finish moment (task 94): the re-roll landed.
-        self._motion.pulse(self.prompt_after_label)
 
 
     def _on_prompt_failed(self, message):
@@ -790,7 +783,7 @@ class PromptTabMixin:
                 # window stays usable.
                 gui_module.warn_dialog(self, "Could not read the batch record", str(exc))
                 self.statusBar().showMessage(
-                    "Cancelled — the batch record could not be read")
+                    "Cancelled - the batch record could not be read")
                 self._update_prompt_iter_buttons()
                 return
             self.prompt_candidates = [
@@ -808,7 +801,7 @@ class PromptTabMixin:
                         self.prompt_candidates[0]["file"])
                 self._record_current_batch()
         self.statusBar().showMessage(
-            "Cancelled — %s kept"
+            "Cancelled - %s kept"
             % plural(len(self.prompt_candidates), "candidate"))
         self._update_prompt_iter_buttons()
 
@@ -957,7 +950,7 @@ class PromptTabMixin:
         self._refresh_prompt_history_list()
         if self._prompt_history_corrupt:
             self.statusBar().showMessage(
-                "The prompt history file is unreadable — starting "
+                "The prompt history file is unreadable - starting "
                 "with an empty history (the file was left alone)")
 
 
@@ -1042,7 +1035,7 @@ class PromptTabMixin:
             self.prompt_history_list.clear()
             for index, entry in enumerate(
                     self._prompt_history["batches"]):
-                label = "%s — %s, %s" % (
+                label = "%s - %s, %s" % (
                     entry["prompt"],
                     plural(len(entry.get("seeds", [])), "candidate"),
                     entry.get("created", ""))
@@ -1163,7 +1156,7 @@ class PromptTabMixin:
             # No browser to hand the URL to — say where it is
             # instead of failing silently.
             self.statusBar().showMessage(
-                "Could not open the browser — the model is at %s"
+                "Could not open the browser - the model is at %s"
                 % MODEL_URL)
 
 
@@ -1234,7 +1227,7 @@ class PromptTabMixin:
             # info label names the candidate and the reason, and
             # stays until the next successful preview.
             self.prompt_info_label.setText(
-                "Could not load %s — %s" % (filename, exc))
+                "Could not load %s - %s" % (filename, exc))
             self.statusBar().showMessage(str(exc))
             return
         self.prompt_keeper = filename
@@ -1287,14 +1280,14 @@ class PromptTabMixin:
             # goes in the info label, not just the status bar, so
             # it stays visible instead of being overwritten.
             self.prompt_info_label.setText(
-                "Could not pixelize %s — %s"
+                "Could not pixelize %s - %s"
                 % (self.prompt_keeper, exc))
             self.statusBar().showMessage(str(exc))
             return
         self.prompt_result_image = result
         self._refresh_prompt_pixmaps()
         self.prompt_info_label.setText(
-            "Keeper: %s — %d x %d, %d colors"
+            "Keeper: %s - %d x %d, %d colors"
             % (self.prompt_keeper, result.width(), result.height(),
                count_opaque_colors(result)))
         self.prompt_export_btn.setEnabled(True)
@@ -1336,8 +1329,6 @@ class PromptTabMixin:
                                 "could not write: %s" % path)
             return False
         self.statusBar().showMessage("Exported %s" % Path(path).name)
-        # The finish moment (task 94): the file is written.
-        self._motion.pulse(self.prompt_after_label)
         return True
 
 

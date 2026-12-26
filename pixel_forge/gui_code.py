@@ -32,7 +32,7 @@ class CodeTabMixin:
 
         # ------------------------------------------------ controls
         # No fixed width here: the column lives in a scroll
-        # area (see _scrollable_column), which sets the 268 px
+        # area (see _scrollable_column), which sets the 280 px
         # width and lets the window shrink below the column's
         # height.
         controls = QWidget()
@@ -55,7 +55,7 @@ class CodeTabMixin:
 
         self.code_import_asset_btn = QPushButton("Import game asset")
         self.code_import_asset_btn.setToolTip(
-            "Import a game asset — a Minecraft skin or a texture")
+            "Import a game asset - a Minecraft skin or a texture")
         self.code_import_asset_btn.clicked.connect(
             self._on_import_game_asset)
         form.addWidget(self.code_import_asset_btn)
@@ -63,7 +63,7 @@ class CodeTabMixin:
         form.addWidget(self._section("Assets"))
         self.code_list = QListWidget()
         self.code_list.setToolTip(
-            "Assets found in the imported code — click one to "
+            "Assets found in the imported code - click one to "
             "see it")
         self.code_list.setIconSize(QSize(32, 32))
         self.code_list.itemClicked.connect(
@@ -256,6 +256,8 @@ class CodeTabMixin:
             Qt.AlignmentFlag.AlignCenter)
         self.code_preview_label.setWordWrap(True)
         self.code_preview_scroll = QScrollArea()
+        # A work surface: the grid lives here (unslop pass).
+        self.code_preview_scroll.setObjectName("canvas")
         self.code_preview_scroll.setWidgetResizable(True)
         self.code_preview_scroll.setWidget(self.code_preview_label)
         preview_layout.addWidget(self.code_preview_scroll, 1)
@@ -330,7 +332,7 @@ class CodeTabMixin:
         if not result["assets"] and not result["not_rendered"]:
             gui_module.warn_dialog(
                 self, "No pixel-art assets found",
-                "no pixel-art assets found in %s — the code "
+                "no pixel-art assets found in %s - the code "
                 "defines no pixel maps, palettes, colors, or "
                 "image references Pixel Forge can read (see the "
                 "README for what is detected)"
@@ -469,7 +471,7 @@ class CodeTabMixin:
         if self.code_treat_as_texture:
             self._set_parts_button(
                 False,
-                "This image is being treated as a texture — "
+                "This image is being treated as a texture - "
                 "switch back to a skin to export its parts")
             self._set_skin_buttons(
                 False,
@@ -494,15 +496,15 @@ class CodeTabMixin:
         cap_w, cap_h = texture_target_size(self.code_texture_image)
         capped = (cap_w, cap_h) != (src_w, src_h)
         if self.code_treat_as_texture:
-            detail = ("%d x %d skin-sized image — treated as a "
+            detail = ("%d x %d skin-sized image - treated as a "
                       "texture" % (src_w, src_h))
         elif capped:
-            detail = ("downscaled from %d x %d to %d x %d — "
+            detail = ("downscaled from %d x %d to %d x %d - "
                       "pixelized as a texture"
                       % (src_w, src_h, texture.width(),
                          texture.height()))
         else:
-            detail = ("not a Minecraft skin (%d x %d) — "
+            detail = ("not a Minecraft skin (%d x %d) - "
                       "pixelized as a texture" % (src_w, src_h))
         detail += self._texture_settings_suffix(result)
         self.code_assets = [{
@@ -519,11 +521,11 @@ class CodeTabMixin:
                 "Skin-sized image treated as a texture")
         elif capped:
             self.statusBar().showMessage(
-                "Not a skin — pixelized as a texture "
+                "Not a skin - pixelized as a texture "
                 "(downscaled from %d x %d)" % (src_w, src_h))
         else:
             self.statusBar().showMessage(
-                "Not a skin — pixelized as a texture")
+                "Not a skin - pixelized as a texture")
 
 
     def _texture_settings_suffix(self, result):
@@ -680,7 +682,7 @@ class CodeTabMixin:
         self.code_treat_as_texture = True
         self._set_parts_button(
             False,
-            "This image is being treated as a texture — switch "
+            "This image is being treated as a texture - switch "
             "back to a skin to export its parts")
         self._set_skin_buttons(
             False,
@@ -725,7 +727,7 @@ class CodeTabMixin:
                 thumb = thumb_pixmap(asset["image"], 32)
                 item = QListWidgetItem(
                     thumb,
-                    "%s — %s, %d x %d" % (
+                    "%s - %s, %d x %d" % (
                         asset["name"], asset["kind"],
                         asset["width"], asset["height"]))
                 item.setData(Qt.ItemDataRole.UserRole, index)
@@ -794,7 +796,7 @@ class CodeTabMixin:
         # reads as a stutter (review B15). Drop the duplicate line;
         # every other detail ("int rows, …") stays.
         detail = asset["detail"]
-        lines = ["%s — %s, %d x %d, %s"
+        lines = ["%s - %s, %d x %d, %s"
                  % (asset["name"], asset["kind"],
                     asset["width"], asset["height"], count_text)]
         if detail and detail != count_text \

@@ -1,5 +1,43 @@
 # Pixel Forge changelog
 
+## 0.89 — 2026-12-26
+
+A new look for the whole program. The chrome is a warm
+charcoal now, like workbench furniture, and orange is kept
+for two jobs only: showing what is picked, and the one
+live action on each tab. Graph paper lives only where
+pixels are worked on, the preview panes and the picture
+lists, and is gone from the side rails. Headings are plain
+words in the normal text colour, disabled buttons are a
+plain neutral grey, and the small print under each field
+sits quieter. The empty Pixel art pane opens on a sample
+sprite with its colours shown under it, labelled as a
+sample, and your own work replaces it the moment you make
+some. The side rail is a touch wider than before, so the
+roomier buttons never clip at the edge. Two bits of motion are gone: the pop when a job
+finished, and the lift when the mouse passed over a card.
+Buttons still dip when pressed and a dropped frame still
+settles into place. Dashes in the program's own wording
+were swept out and replaced with plain punctuation.
+
+Also includes the first-run checklist from the unshipped
+v0.88 build.
+
+## 0.88 — 2026-11-19
+
+First run (task 95). A small checklist sits at the top of
+the Image tab the first time Pixel Forge opens: import an
+image, pixelize it, save or export it. Each step ticks
+itself only when you have really done it, half-finished
+progress is kept for next time, and when all three are
+done the list goes away and never comes back. A
+"Don't show this again" button hides it for good at any
+point. The first image of the first run opens with the
+Pencil already in hand, so you can draw straight away:
+no tour, no wizard, the first minute is the tutorial.
+Once the first run is over, nothing about the app is
+different.
+
 ## 0.87 — 2026-11-19
 
 Micro-interactions and spring motion (task 94). Buttons
